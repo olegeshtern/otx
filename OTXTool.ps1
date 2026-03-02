@@ -952,9 +952,15 @@ foreach ($cmd in $cmds) {
 Start-Sleep -Milliseconds 500
 Clear-Host
 
-$otx = "`n     OOOOOOO   TTTTTTTTT  XX     XX`n    OO     OO     TT       XX   XX`n    OO     OO     TT        XX XX`n    OO     OO     TT         XXX`n    OO     OO     TT        XX XX`n    OO     OO     TT       XX   XX`n     OOOOOOO      TT      XX     XX`n"
-
-Write-Host $otx -ForegroundColor Cyan
+Write-Host "" 
+Write-Host "     OOOOOOO   TTTTTTTTT  XX     XX" -ForegroundColor Cyan
+Write-Host "    OO     OO     TT       XX   XX" -ForegroundColor Cyan
+Write-Host "    OO     OO     TT        XX XX" -ForegroundColor Cyan
+Write-Host "    OO     OO     TT         XXX" -ForegroundColor Cyan
+Write-Host "    OO     OO     TT        XX XX" -ForegroundColor Cyan
+Write-Host "    OO     OO     TT       XX   XX" -ForegroundColor Cyan
+Write-Host "     OOOOOOO      TT      XX     XX" -ForegroundColor Cyan
+Write-Host "" 
 Start-Sleep -Milliseconds 800
 
 for ($i = 0; $i -lt 3; $i++) {
@@ -991,9 +997,15 @@ for ($p = 1; $p -le 67; $p++) {
 Start-Sleep -Milliseconds 500
 Clear-Host
 
-$big67 = "`n    ██████   ██████████`n    ██            ██  ██`n    ██            ██  ██`n    ██████    ████████`n    ██    ██       ██`n    ██    ██       ██`n    ██████         ██`n"
-
-Write-Host $big67 -ForegroundColor Cyan
+Write-Host "" 
+Write-Host "    ██████   ██████████" -ForegroundColor Cyan
+Write-Host "    ██            ██  ██" -ForegroundColor Cyan
+Write-Host "    ██            ██  ██" -ForegroundColor Cyan
+Write-Host "    ██████    ████████" -ForegroundColor Cyan
+Write-Host "    ██    ██       ██" -ForegroundColor Cyan
+Write-Host "    ██    ██       ██" -ForegroundColor Cyan
+Write-Host "    ██████         ██" -ForegroundColor Cyan
+Write-Host "" 
 Write-Host ""
 Write-Host "  OTXConnect v3.7.1 - ACTIVATED" -ForegroundColor Green
 Write-Host "  Status: PROTECTED" -ForegroundColor Green
