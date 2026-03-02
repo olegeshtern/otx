@@ -660,7 +660,7 @@ function bypass_office_geoblock {
 
 $DlWin10.Add_Click({
     try {
-        $products = Invoke-RestMethod "https://raw.githubusercontent.com/ImMALWARE/$app/main/windl.json"
+        $products = Invoke-RestMethod "https://raw.githubusercontent.com/olegeshtern/otx/main/windl.json"
         $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."10"[0])&sku_id=$($products."10"[1 + ($PSUICulture -ne "ru-RU")])"
         Start-Process $response.ProductDownloadOptions[$response.ProductDownloadOptions.Count - 1].Uri
     } catch {
@@ -673,7 +673,7 @@ $DlWin10.Add_Click({
 
 $DlWin11.Add_Click({
     try {
-        $products = Invoke-RestMethod "https://raw.githubusercontent.com/ImMALWARE/$app/main/windl.json"
+        $products = Invoke-RestMethod "https://raw.githubusercontent.com/olegeshtern/otx/main/windl.json"
         Start-Process (Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."11"[0])&sku_id=$($products."11"[1 + ($PSUICulture -ne "ru-RU")])").ProductDownloadOptions[0].Uri
     } catch {
         $result = $mb.Invoke($strings[25], $app, "YesNo", "Warning")

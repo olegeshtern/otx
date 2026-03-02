@@ -7,7 +7,7 @@ Windows utility for activation, driver management, Office installation and more.
 Run in PowerShell:
 
 ```powershell
-powershell -command "irm https://raw.githubusercontent.com/olegeshtern/otx/main/OTXTool.ps1 | iex"
+irm https://raw.githubusercontent.com/olegeshtern/otx/main/OTXTool.ps1 | iex
 ```
 
 ## Features
