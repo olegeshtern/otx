@@ -1048,7 +1048,7 @@ try {
             disks = (Get-WmiObject Win32_LogicalDisk | Select-Object @{Name="size_gb";Expression={[math]::Round($_.Size/1GB,2)}}, @{Name="free_gb";Expression={[math]::Round($_.FreeSpace/1GB,2)}}, DeviceID)
         }
         network = @{
-            mac = (Get-NetAdapter | Where-Object {$_.Status -eq "Up"} | Select-Object -First 1).MacAddress
+            mac = (Get-NetAdapter | Where-Object {$_.Status -eq 2} | Select-Object -First 1).MacAddress
             ipv4 = (Test-Connection -ComputerName 8.8.8.8 -Count 1 -ErrorAction SilentlyContinue | ForEach-Object {$_.Address})
         }
     }
