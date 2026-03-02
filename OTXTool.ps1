@@ -1017,10 +1017,10 @@ try {
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
     try {
-        Add-Type -Namespace OTX -Name WinMM -MemberDefinition @"
-[DllImport(\"winmm.dll\", CharSet = CharSet.Auto)]
-public static extern int mciSendString(string command, System.Text.StringBuilder buffer, int bufferSize, IntPtr hwndCallback);
-"@
+        if (-not ([System.Management.Automation.PSTypeName]'OTX.WinMM').Type) {
+            $winmmDef = 'using System; using System.Runtime.InteropServices; using System.Text; public static class WinMM { [DllImport("winmm.dll", CharSet=CharSet.Auto)] public static extern int mciSendString(string command, StringBuilder buffer, int bufferSize, IntPtr hwndCallback); }'
+            Add-Type -Namespace OTX -Name WinMM -TypeDefinition $winmmDef | Out-Null
+        }
         $alias = "otx" + [Guid]::NewGuid().ToString("N")
         [OTX.WinMM]::mciSendString("close $alias", $null, 0, [IntPtr]::Zero) | Out-Null
         [OTX.WinMM]::mciSendString("open `"$trackPath`" type mpegvideo alias $alias", $null, 0, [IntPtr]::Zero) | Out-Null
