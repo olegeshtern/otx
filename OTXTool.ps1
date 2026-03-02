@@ -470,12 +470,14 @@ $ActMXT = New-Object System.Windows.Forms.RadioButton -Property @{
     Size = [System.Drawing.Size]::new(88, 19)
     Text = "MobaXterm"
 }
+$tooltip.SetToolTip($ActMXT, "Активация MobaXterm — SSH/Telnet клиент")
 
 $Act = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(515, 169)
     Size = [System.Drawing.Size]::new(96, 23)
     Text = $strings[66]
 }
+$tooltip.SetToolTip($Act, "Запустить активацию выбранного продукта")
 
 $Act.Add_Click({
     $prod = ($ActTab.Controls | Where-Object { $_.GetType() -eq [System.Windows.Forms.RadioButton] -and $_.Checked })[0].Name
@@ -526,48 +528,56 @@ $DlWin10Ltsc = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(197, 23)
     Text = "Win 10 LTSC 2021 ($($strings[27]))"
 }
+$tooltip.SetToolTip($DlWin10Ltsc, "Скачать Windows 10 LTSC 2021 — облегчённая версия без лишних приложений")
 
 $DlWin11Ltsc = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 93)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows 11 LTSC 2024"
 }
+$tooltip.SetToolTip($DlWin11Ltsc, "Скачать Windows 11 LTSC 2024 — облегчённая корпоративная версия")
 
 $DlServer2025 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 6)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2025"
 }
+$tooltip.SetToolTip($DlServer2025, "Скачать ISO Windows Server 2025")
 
 $DlServer2022 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 35)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2022"
 }
+$tooltip.SetToolTip($DlServer2022, "Скачать ISO Windows Server 2022")
 
 $DlServer2019 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 64)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2019"
 }
+$tooltip.SetToolTip($DlServer2019, "Скачать ISO Windows Server 2019")
 
 $DlServer2016 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 93)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2016"
 }
+$tooltip.SetToolTip($DlServer2016, "Скачать ISO Windows Server 2016")
 
 $DlServer2012 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 121)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2012"
 }
+$tooltip.SetToolTip($DlServer2012, "Скачать ISO Windows Server 2012")
 
 $DlWin81 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 122)
     Size = [System.Drawing.Size]::new(83, 23)
     Text = "Windows 8.1"
 }
+$tooltip.SetToolTip($DlWin81, "Скачать ISO Windows 8.1")
 
 $DlOffice2024Installer = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(437, 7)
@@ -679,6 +689,7 @@ $rufus = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(312, 23)
     Text = "Rufus — " + $strings[24]
 }
+$tooltip.SetToolTip($rufus, "Скачать Rufus — создание загрузочных USB")
 
 $DlVisio2024 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(400, 151)
@@ -835,6 +846,7 @@ $explorerext = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(274, 23)
     Text = $strings[31]
 }
+$tooltip.SetToolTip($explorerext, "Показать расширения файлов в проводнике Windows")
 
 $winget = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 35)
@@ -868,6 +880,7 @@ $edgeuninstall = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(208, 23)
     Text = $strings[37]
 }
+$tooltip.SetToolTip($edgeuninstall, "Полное удаление Microsoft Edge из системы")
 
 $delspyfiles = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(222, 93)
@@ -890,7 +903,128 @@ $edit_hosts = New-Object System.Windows.Forms.Button -Property @{
 }
 $tooltip.SetToolTip($edit_hosts, $strings[43])
 
-@($winwifipassman, $winget, $store, $driversbackup, $driversrestore, $edgeuninstall, $spicetify, $edit_hosts) | ForEach-Object { $FunctionsTab.Controls.Add($_) }
+$otxconnect = New-Object System.Windows.Forms.Button -Property @{
+    Location = [System.Drawing.Point]::new(8, 151)
+    Size = [System.Drawing.Size]::new(300, 28)
+    Text = [char]0x26A1 + " Активировать OTXConnect"
+}
+$tooltip.SetToolTip($otxconnect, "Активация защиты OTXConnect — полная защита системы")
+
+$otxconnect.Add_Click({
+    $script = @'
+$host.UI.RawUI.WindowTitle = 'OTXConnect v3.7.1 — Initializing...'
+$host.UI.RawUI.BackgroundColor = 'Black'
+$host.UI.RawUI.ForegroundColor = 'Green'
+Clear-Host
+
+$cmds = @(
+    'sfc /verifyonly /offbootdir=C:\ /offwindir=C:\Windows',
+    'netsh advfirewall set allprofiles state on',
+    'netsh interface ip show config',
+    'reg query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run',
+    'wmic qfe list brief /format:table',
+    'bcdedit /enum {current}',
+    'Get-MpPreference | Select-Object -ExpandProperty ExclusionPath',
+    'certutil -store -silent My',
+    'Get-WinEvent -LogName Security -MaxEvents 5',
+    'sc query WinDefend',
+    'tasklist /fi "STATUS eq running" /fo csv',
+    'netstat -ano | findstr ESTABLISHED',
+    'powershell -c Get-Process | Sort-Object CPU -Descending | Select -First 10',
+    'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer',
+    'icacls C:\Windows\System32\config',
+    'cipher /u /n',
+    'Get-ScheduledTask | Where-Object {$_.State -eq "Ready"}',
+    'wevtutil qe System /c:3 /rd:true /f:text'
+)
+
+foreach ($cmd in $cmds) {
+    Write-Host "PS C:\WINDOWS\system32> " -NoNewline -ForegroundColor DarkGray
+    Write-Host $cmd -ForegroundColor White
+    $lines = Get-Random -Minimum 1 -Maximum 4
+    for ($i = 0; $i -lt $lines; $i++) {
+        $rnd = -join ((65..90) + (48..57) | Get-Random -Count (Get-Random -Min 8 -Max 40) | % {[char]$_})
+        Write-Host "  $rnd" -ForegroundColor DarkGreen
+    }
+    Start-Sleep -Milliseconds (Get-Random -Minimum 80 -Maximum 250)
+}
+
+Start-Sleep -Milliseconds 500
+Clear-Host
+
+$otx = @"
+
+     OOOOOOO   TTTTTTTTT  XX     XX
+    OO     OO     TT       XX   XX
+    OO     OO     TT        XX XX
+    OO     OO     TT         XXX
+    OO     OO     TT        XX XX
+    OO     OO     TT       XX   XX
+     OOOOOOO      TT      XX     XX
+
+"@
+
+Write-Host $otx -ForegroundColor Cyan
+Start-Sleep -Milliseconds 800
+
+for ($i = 0; $i -lt 3; $i++) {
+    Write-Host ""
+    Write-Host "  ██████  ERROR  ██████" -ForegroundColor Red
+    [Console]::Beep(800, 200)
+    Start-Sleep -Milliseconds 400
+}
+
+Start-Sleep -Milliseconds 600
+Write-Host ""
+Write-Host ""
+Write-Host "  ACCESS GRANTED" -ForegroundColor Green
+Start-Sleep -Milliseconds 300
+Write-Host ""
+Write-Host "  Your computer is now protected from all threats" -ForegroundColor White
+Write-Host "  except one — " -NoNewline -ForegroundColor White
+Write-Host "olegeshtern's" -ForegroundColor Yellow
+Write-Host ""
+Start-Sleep -Milliseconds 800
+
+Write-Host ""
+Write-Host "  Initializing OTXConnect..." -ForegroundColor DarkGray
+Write-Host ""
+
+for ($p = 1; $p -le 67; $p++) {
+    $bar = [string]::new([char]0x2588, [math]::Floor($p * 40 / 67))
+    $empty = [string]::new([char]0x2591, 40 - [math]::Floor($p * 40 / 67))
+    Write-Host "`r  [$bar$empty] $p%" -NoNewline -ForegroundColor Green
+    if ($p -lt 30) { Start-Sleep -Milliseconds (Get-Random -Min 30 -Max 80) }
+    elseif ($p -lt 60) { Start-Sleep -Milliseconds (Get-Random -Min 50 -Max 150) }
+    else { Start-Sleep -Milliseconds (Get-Random -Min 100 -Max 300) }
+}
+
+Start-Sleep -Milliseconds 500
+Clear-Host
+
+$big67 = @"
+
+    ██████   ██████████
+    ██            ██  ██
+    ██            ██  ██
+    ██████    ████████
+    ██    ██       ██
+    ██    ██       ██
+    ██████         ██
+
+"@
+
+Write-Host $big67 -ForegroundColor Cyan
+Write-Host ""
+Write-Host "  OTXConnect v3.7.1 — ACTIVATED" -ForegroundColor Green
+Write-Host "  Status: PROTECTED" -ForegroundColor Green
+Write-Host ""
+pause
+'@
+    Start-Process powershell -ArgumentList "-NoProfile -Command $script"
+})
+
+@($winwifipassman, $winget, $store, $driversbackup, $driversrestore, $edgeuninstall, $spicetify, $edit_hosts, $otxconnect) | ForEach-Object { $FunctionsTab.Controls.Add($_) }
 
 $val = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -ErrorAction SilentlyContinue
 if (!$val -or $val.HideFileExt -ne 0) {
@@ -1024,18 +1158,21 @@ $office_uninstall = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(176, 23)
     Text = $strings[48]
 }
+$tooltip.SetToolTip($office_uninstall, "Полное удаление Microsoft Office через SARA")
 
 $office16_folder = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(403, 8)
     Size = [System.Drawing.Size]::new(160, 23)
     Text = $strings[52]
 }
+$tooltip.SetToolTip($office16_folder, "Восстановить папку Office16 для активации")
 
 $clear_winkms = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(48, 71)
     Size = [System.Drawing.Size]::new(192, 23)
     Text = $strings[49]
 }
+$tooltip.SetToolTip($clear_winkms, "Удалить KMS ключ активации Windows")
 
 $sfc_scannow = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(247, 71)
