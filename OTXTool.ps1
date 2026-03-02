@@ -1,9 +1,60 @@
 <# OTXTool - https://github.com/olegeshtern/otx #>
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 Add-Type -Name Window -Namespace Console -MemberDefinition '[DllImport("Kernel32.dll")]public static extern IntPtr GetConsoleWindow();[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd, Int32 nCmdShow);'
 [void][Console.Window]::ShowWindow([Console.Window]::GetConsoleWindow(), 0)
 [System.Windows.Forms.Application]::EnableVisualStyles()
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+Add-Type -ReferencedAssemblies @('System.Windows.Forms','System.Drawing') -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+public class DarkTabControl : TabControl {
+    private Color bgColor = Color.FromArgb(30, 30, 30);
+    private Color tabColor = Color.FromArgb(45, 45, 45);
+    private Color selColor = Color.FromArgb(30, 30, 30);
+    private Color fgColor = Color.FromArgb(224, 224, 224);
+    private Color borderColor = Color.FromArgb(60, 60, 60);
+    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wp, IntPtr lp);
+    private const int WM_PAINT = 0x000F;
+    private const int WM_ERASEBKGND = 0x0014;
+    public DarkTabControl() {
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+        Graphics g = e.Graphics;
+        g.Clear(bgColor);
+        // Draw tab page area border
+        if (TabCount > 0) {
+            Rectangle pageRect = GetPageBounds();
+            using (Pen p = new Pen(borderColor)) { g.DrawRectangle(p, pageRect); }
+            using (SolidBrush b = new SolidBrush(bgColor)) {
+                g.FillRectangle(b, pageRect.X + 1, pageRect.Y + 1, pageRect.Width - 2, pageRect.Height - 2);
+            }
+        }
+        // Draw tabs
+        for (int i = 0; i < TabCount; i++) {
+            Rectangle tabRect = GetTabRect(i);
+            Color bg = (i == SelectedIndex) ? selColor : tabColor;
+            using (SolidBrush b = new SolidBrush(bg)) { g.FillRectangle(b, tabRect); }
+            using (Pen p = new Pen(borderColor)) { g.DrawRectangle(p, tabRect); }
+            TextRenderer.DrawText(g, TabPages[i].Text, Font, tabRect, fgColor,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+    }
+    protected override void OnPaintBackground(PaintEventArgs e) {
+        e.Graphics.Clear(bgColor);
+    }
+    private Rectangle GetPageBounds() {
+        if (TabCount == 0) return ClientRectangle;
+        Rectangle r = GetTabRect(0);
+        int tabH = r.Bottom;
+        return new Rectangle(0, tabH, ClientRectangle.Width - 1, ClientRectangle.Height - tabH - 1);
+    }
+}
+'@
 $wc = New-Object net.webclient
 $mb = [System.Windows.Forms.MessageBox]::Show
 $app = 'OTXTool'
@@ -249,30 +300,13 @@ try {
     $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
 } catch {}
 
-$tabs = New-Object System.Windows.Forms.TabControl -Property @{
+$tabs = New-Object DarkTabControl -Property @{
     Dock = [System.Windows.Forms.DockStyle]::Fill
     Location = [System.Drawing.Point]::new(0, 0)
     SelectedIndex = 0
     Size = [System.Drawing.Size]::new(627, 234)
     SizeMode = [System.Windows.Forms.TabSizeMode]::FillToRight
-    DrawMode = [System.Windows.Forms.TabDrawMode]::OwnerDrawFixed
 }
-
-$tabs.Add_DrawItem({
-    param($s, $e)
-    $g = $e.Graphics
-    $tp = $tabs.TabPages[$e.Index]
-    $bounds = $tabs.GetTabRect($e.Index)
-    if ($e.Index -eq $tabs.SelectedIndex) {
-        $g.FillRectangle([System.Drawing.SolidBrush]::new($darkBg), $bounds)
-    } else {
-        $g.FillRectangle([System.Drawing.SolidBrush]::new($darkTab), $bounds)
-    }
-    $sf = New-Object System.Drawing.StringFormat
-    $sf.Alignment = [System.Drawing.StringAlignment]::Center
-    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $g.DrawString($tp.Text, $tabs.Font, [System.Drawing.SolidBrush]::new($darkFg), [System.Drawing.RectangleF]::new($bounds.X, $bounds.Y, $bounds.Width, $bounds.Height), $sf)
-})
 
 $ActTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
@@ -1143,30 +1177,64 @@ $github.Add_Click({
     Start-Process "https://github.com/olegeshtern/otx"
 })
 
-# Apply dark theme to all buttons
-function Set-DarkButtons($control) {
+# Apply dark theme to ALL controls recursively
+function Set-DarkTheme($control) {
     foreach ($c in $control.Controls) {
         if ($c -is [System.Windows.Forms.Button]) {
             $c.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
             $c.BackColor = $darkBtn
             $c.ForeColor = $darkFg
             $c.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(80, 80, 80)
+            $c.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(65, 65, 65)
+            $c.FlatAppearance.MouseDownBackColor = [System.Drawing.Color]::FromArgb(75, 75, 75)
         }
-        if ($c -is [System.Windows.Forms.RadioButton]) {
+        elseif ($c -is [System.Windows.Forms.RadioButton]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.Label]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.CheckBox]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.TextBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $c.ForeColor = $darkFg
+            $c.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+        }
+        elseif ($c -is [System.Windows.Forms.ComboBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $c.ForeColor = $darkFg
+            $c.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        }
+        elseif ($c -is [System.Windows.Forms.ListBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
             $c.ForeColor = $darkFg
         }
-        if ($c -is [System.Windows.Forms.Label]) {
+        elseif ($c -is [System.Windows.Forms.Panel]) {
+            $c.BackColor = $darkBg
             $c.ForeColor = $darkFg
         }
-        if ($c -is [System.Windows.Forms.CheckBox]) {
+        elseif ($c -is [System.Windows.Forms.GroupBox]) {
+            $c.BackColor = $darkBg
+            $c.ForeColor = $darkFg
+        }
+        elseif ($c -is [System.Windows.Forms.ProgressBar]) {
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.TabPage]) {
+            $c.BackColor = $darkBg
             $c.ForeColor = $darkFg
         }
         if ($c.Controls.Count -gt 0) {
-            Set-DarkButtons $c
+            Set-DarkTheme $c
         }
     }
 }
 
 $form.Controls.Add($tabs)
-Set-DarkButtons $form
+Set-DarkTheme $form
 $form.ShowDialog()
