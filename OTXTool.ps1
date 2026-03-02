@@ -6,6 +6,84 @@ Add-Type -Name Window -Namespace Console -MemberDefinition '[DllImport("Kernel32
 [System.Windows.Forms.Application]::EnableVisualStyles()
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+$refs = @(
+    [System.Windows.Forms.Form].Assembly.Location,
+    [System.Drawing.Bitmap].Assembly.Location
+)
+Add-Type -ReferencedAssemblies $refs -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Runtime.InteropServices;
+
+public class DarkTabControl : TabControl
+{
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int Msg, IntPtr wParam, IntPtr lParam);
+
+    private const int WM_ERASEBKGND = 0x0014;
+    private const int TCM_ADJUSTRECT = 0x1328;
+
+    private static Color BgDark = Color.FromArgb(30, 30, 30);
+    private static Color TabSel = Color.FromArgb(55, 55, 55);
+    private static Color TabNorm = Color.FromArgb(38, 38, 38);
+    private static Color Fg = Color.FromArgb(224, 224, 224);
+    private static Color Border = Color.FromArgb(55, 55, 55);
+
+    public DarkTabControl()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.DoubleBuffer | ControlStyles.ResizeRedraw, true);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        Graphics g = e.Graphics;
+        g.Clear(BgDark);
+
+        if (TabCount > 0)
+        {
+            Rectangle pRect = DisplayRectangle;
+            pRect.Inflate(2, 2);
+            using (SolidBrush sb = new SolidBrush(BgDark)) g.FillRectangle(sb, pRect);
+            using (Pen pen = new Pen(Border)) g.DrawRectangle(pen, pRect);
+        }
+
+        for (int i = 0; i < TabCount; i++)
+        {
+            Rectangle r = GetTabRect(i);
+            bool sel = (i == SelectedIndex);
+            using (SolidBrush sb = new SolidBrush(sel ? TabSel : TabNorm)) g.FillRectangle(sb, r);
+            using (Pen pen = new Pen(Border)) g.DrawRectangle(pen, r);
+            TextRenderer.DrawText(g, TabPages[i].Text, Font, r, Fg,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs pevent)
+    {
+        pevent.Graphics.Clear(BgDark);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == TCM_ADJUSTRECT && !DesignMode)
+        {
+            RECT rc = (RECT)m.GetLParam(typeof(RECT));
+            rc.Left -= 4;
+            rc.Right += 4;
+            rc.Top -= 2;
+            rc.Bottom += 4;
+            Marshal.StructureToPtr(rc, m.LParam, true);
+            return;
+        }
+        base.WndProc(ref m);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+}
+'@
+
 $wc = New-Object net.webclient
 $mb = [System.Windows.Forms.MessageBox]::Show
 $app = 'OTXTool'
@@ -251,38 +329,13 @@ try {
     $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
 } catch {}
 
-$tabs = New-Object System.Windows.Forms.TabControl -Property @{
+$tabs = New-Object DarkTabControl -Property @{
     Dock = [System.Windows.Forms.DockStyle]::Fill
     Location = [System.Drawing.Point]::new(0, 0)
     SelectedIndex = 0
     Size = [System.Drawing.Size]::new(627, 234)
     SizeMode = [System.Windows.Forms.TabSizeMode]::FillToRight
-    Appearance = [System.Windows.Forms.TabAppearance]::FlatButtons
-    DrawMode = [System.Windows.Forms.TabDrawMode]::OwnerDrawFixed
-    BackColor = $darkBg
-    ItemSize = [System.Drawing.Size]::new(125, 24)
 }
-
-$tabs.Add_DrawItem({
-    param($s, $e)
-    $g = $e.Graphics
-    $tp = $tabs.TabPages[$e.Index]
-    $bounds = $tabs.GetTabRect($e.Index)
-    if ($e.Index -eq $tabs.SelectedIndex) {
-        $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(50, 50, 50))
-    } else {
-        $brush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(38, 38, 38))
-    }
-    $g.FillRectangle($brush, $bounds)
-    $brush.Dispose()
-    $sf = New-Object System.Drawing.StringFormat
-    $sf.Alignment = [System.Drawing.StringAlignment]::Center
-    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
-    $textBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(224, 224, 224))
-    $g.DrawString($tp.Text, $tabs.Font, $textBrush, [System.Drawing.RectangleF]::new($bounds.X, $bounds.Y, $bounds.Width, $bounds.Height), $sf)
-    $textBrush.Dispose()
-    $sf.Dispose()
-})
 
 $ActTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
