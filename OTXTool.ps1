@@ -953,12 +953,13 @@ Start-Sleep -Milliseconds 500
 Clear-Host
 
 Write-Host "" 
-Write-Host "   ██████╗ ████████╗██╗  ██╗" -ForegroundColor Cyan
-Write-Host "  ██╔═══██╗╚══██╔══╝╚██╗██╔╝" -ForegroundColor Cyan
-Write-Host "  ██║   ██║   ██║    ╚███╔╝ " -ForegroundColor Cyan
-Write-Host "  ██║   ██║   ██║    ██╔██╗ " -ForegroundColor Cyan
-Write-Host "  ╚██████╔╝   ██║   ██╔╝ ██╗" -ForegroundColor Cyan
-Write-Host "   ╚═════╝    ╚═╝   ╚═╝  ╚═╝" -ForegroundColor Cyan
+Write-Host "   OOOOOO  TTTTTTTT  XX    XX" -ForegroundColor Cyan
+Write-Host "  OO    OO    TT     XX    XX" -ForegroundColor Cyan
+Write-Host "  OO    OO    TT      XX  XX " -ForegroundColor Cyan
+Write-Host "  OO    OO    TT       XXXX  " -ForegroundColor Cyan
+Write-Host "  OO    OO    TT      XX  XX " -ForegroundColor Cyan
+Write-Host "  OO    OO    TT     XX    XX" -ForegroundColor Cyan
+Write-Host "   OOOOOO     TT     XX    XX" -ForegroundColor Cyan
 Write-Host "" 
 Start-Sleep -Milliseconds 800
 
