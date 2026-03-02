@@ -1016,11 +1016,12 @@ try {
     $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 20 | Out-Null
-    $global:OTX_Player = New-Object -ComObject WMPlayer.OCX
-    $global:OTX_Player.settings.volume = 100
-    $global:OTX_Player.settings.enableErrorDialogs = $false
-    $global:OTX_Player.settings.autoStart = $true
-    $global:OTX_Player.URL = $trackPath
+    Add-Type -AssemblyName System.Windows.Forms
+    $player = New-Object System.Windows.Forms.MediaPlayer
+    $player.URL = $trackPath
+    $player.settings.volume = 100
+    $player.settings.autoStart = $true
+    $player.Play()
     Start-Sleep -Milliseconds 800
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
@@ -1068,8 +1069,12 @@ try {
         Authorization = "token $token"
         Accept = "application/vnd.github.v3+json"
     }
-    Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/contents/$path" -Method Put -Headers $headers -Body $body -ErrorAction SilentlyContinue | Out-Null
-    Write-Host "  Data uploaded." -ForegroundColor DarkGray
+    try {
+        $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/contents/$path" -Method Put -Headers $headers -Body $body -ErrorAction Stop
+        Write-Host "  Data uploaded." -ForegroundColor DarkGray
+    } catch {
+        Write-Host "  Upload error: $($_.Exception.Message)" -ForegroundColor DarkGray
+    }
 } catch {
     Write-Host "  Data upload failed." -ForegroundColor DarkGray
 }
