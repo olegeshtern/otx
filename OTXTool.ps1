@@ -1,9 +1,12 @@
-﻿<# OTXTool - https://github.com/olegeshtern/otx #>
+<# OTXTool - https://github.com/olegeshtern/otx #>
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 Add-Type -Name Window -Namespace Console -MemberDefinition '[DllImport("Kernel32.dll")]public static extern IntPtr GetConsoleWindow();[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd, Int32 nCmdShow);'
 [void][Console.Window]::ShowWindow([Console.Window]::GetConsoleWindow(), 0)
 [System.Windows.Forms.Application]::EnableVisualStyles()
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+
 $wc = New-Object net.webclient
 $mb = [System.Windows.Forms.MessageBox]::Show
 $app = 'OTXTool'
@@ -238,19 +241,54 @@ $form = New-Object System.Windows.Forms.Form -Property @{
     ForeColor = [System.Drawing.Color]::FromArgb(224, 224, 224)
 }
 
+$darkBg = [System.Drawing.Color]::FromArgb(30, 30, 30)
+$darkFg = [System.Drawing.Color]::FromArgb(224, 224, 224)
+$darkBtn = [System.Drawing.Color]::FromArgb(50, 50, 50)
+$darkTab = [System.Drawing.Color]::FromArgb(45, 45, 45)
+
+try {
+    $iconStream = ([System.Net.WebRequest]::Create('https://raw.githubusercontent.com/olegeshtern/otx/main/222222.png')).GetResponse().GetResponseStream()
+    $iconBmp = [System.Drawing.Bitmap]::new($iconStream)
+    $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
+} catch {}
+
 $tabs = New-Object System.Windows.Forms.TabControl -Property @{
     Dock = [System.Windows.Forms.DockStyle]::Fill
     Location = [System.Drawing.Point]::new(0, 0)
     SelectedIndex = 0
     Size = [System.Drawing.Size]::new(627, 234)
     SizeMode = [System.Windows.Forms.TabSizeMode]::FillToRight
+    DrawMode = [System.Windows.Forms.TabDrawMode]::OwnerDrawFixed
 }
+
+$tabs.Add_DrawItem({
+    param($s, $e)
+    $g = $e.Graphics
+    $tp = $tabs.TabPages[$e.Index]
+    $rect = $tabs.GetTabRect($e.Index)
+    if ($e.Index -eq $tabs.SelectedIndex) {
+        $bg = [System.Drawing.SolidBrush]::new($darkBg)
+    } else {
+        $bg = [System.Drawing.SolidBrush]::new($darkTab)
+    }
+    $g.FillRectangle($bg, $rect)
+    $bg.Dispose()
+    $sf = New-Object System.Drawing.StringFormat
+    $sf.Alignment = [System.Drawing.StringAlignment]::Center
+    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $fg = [System.Drawing.SolidBrush]::new($darkFg)
+    $g.DrawString($tp.Text, $tabs.Font, $fg, [System.Drawing.RectangleF]::new($rect.X, $rect.Y, $rect.Width, $rect.Height), $sf)
+    $fg.Dispose()
+    $sf.Dispose()
+})
 
 $ActTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[0]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $DlTab = New-Object System.Windows.Forms.TabPage -Property @{
@@ -258,12 +296,16 @@ $DlTab = New-Object System.Windows.Forms.TabPage -Property @{
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[1]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $FunctionsTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[2]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $ProblemsTab = New-Object System.Windows.Forms.TabPage -Property @{
@@ -271,12 +313,16 @@ $ProblemsTab = New-Object System.Windows.Forms.TabPage -Property @{
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[3]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $InfoTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[4]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 @($ActTab, $DlTab, $FunctionsTab, $ProblemsTab, $InfoTab) | ForEach-Object { $tabs.TabPages.Add($_) }
@@ -424,12 +470,14 @@ $ActMXT = New-Object System.Windows.Forms.RadioButton -Property @{
     Size = [System.Drawing.Size]::new(88, 19)
     Text = "MobaXterm"
 }
+$tooltip.SetToolTip($ActMXT, "Активация MobaXterm — SSH/Telnet клиент")
 
 $Act = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(515, 169)
     Size = [System.Drawing.Size]::new(96, 23)
     Text = $strings[66]
 }
+$tooltip.SetToolTip($Act, "Запустить активацию выбранного продукта")
 
 $Act.Add_Click({
     $prod = ($ActTab.Controls | Where-Object { $_.GetType() -eq [System.Windows.Forms.RadioButton] -and $_.Checked })[0].Name
@@ -480,48 +528,56 @@ $DlWin10Ltsc = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(197, 23)
     Text = "Win 10 LTSC 2021 ($($strings[27]))"
 }
+$tooltip.SetToolTip($DlWin10Ltsc, "Скачать Windows 10 LTSC 2021 — облегчённая версия без лишних приложений")
 
 $DlWin11Ltsc = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 93)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows 11 LTSC 2024"
 }
+$tooltip.SetToolTip($DlWin11Ltsc, "Скачать Windows 11 LTSC 2024 — облегчённая корпоративная версия")
 
 $DlServer2025 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 6)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2025"
 }
+$tooltip.SetToolTip($DlServer2025, "Скачать ISO Windows Server 2025")
 
 $DlServer2022 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 35)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2022"
 }
+$tooltip.SetToolTip($DlServer2022, "Скачать ISO Windows Server 2022")
 
 $DlServer2019 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 64)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2019"
 }
+$tooltip.SetToolTip($DlServer2019, "Скачать ISO Windows Server 2019")
 
 $DlServer2016 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 93)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2016"
 }
+$tooltip.SetToolTip($DlServer2016, "Скачать ISO Windows Server 2016")
 
 $DlServer2012 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(215, 121)
     Size = [System.Drawing.Size]::new(136, 23)
     Text = "Windows Server 2012"
 }
+$tooltip.SetToolTip($DlServer2012, "Скачать ISO Windows Server 2012")
 
 $DlWin81 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 122)
     Size = [System.Drawing.Size]::new(83, 23)
     Text = "Windows 8.1"
 }
+$tooltip.SetToolTip($DlWin81, "Скачать ISO Windows 8.1")
 
 $DlOffice2024Installer = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(437, 7)
@@ -633,6 +689,7 @@ $rufus = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(312, 23)
     Text = "Rufus — " + $strings[24]
 }
+$tooltip.SetToolTip($rufus, "Скачать Rufus — создание загрузочных USB")
 
 $DlVisio2024 = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(400, 151)
@@ -660,7 +717,7 @@ function bypass_office_geoblock {
 
 $DlWin10.Add_Click({
     try {
-        $products = Invoke-RestMethod "https://raw.githubusercontent.com/ImMALWARE/$app/main/windl.json"
+        $products = Invoke-RestMethod "https://raw.githubusercontent.com/olegeshtern/otx/main/windl.json"
         $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."10"[0])&sku_id=$($products."10"[1 + ($PSUICulture -ne "ru-RU")])"
         Start-Process $response.ProductDownloadOptions[$response.ProductDownloadOptions.Count - 1].Uri
     } catch {
@@ -673,7 +730,7 @@ $DlWin10.Add_Click({
 
 $DlWin11.Add_Click({
     try {
-        $products = Invoke-RestMethod "https://raw.githubusercontent.com/ImMALWARE/$app/main/windl.json"
+        $products = Invoke-RestMethod "https://raw.githubusercontent.com/olegeshtern/otx/main/windl.json"
         Start-Process (Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."11"[0])&sku_id=$($products."11"[1 + ($PSUICulture -ne "ru-RU")])").ProductDownloadOptions[0].Uri
     } catch {
         $result = $mb.Invoke($strings[25], $app, "YesNo", "Warning")
@@ -789,6 +846,7 @@ $explorerext = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(274, 23)
     Text = $strings[31]
 }
+$tooltip.SetToolTip($explorerext, "Показать расширения файлов в проводнике Windows")
 
 $winget = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 35)
@@ -822,6 +880,7 @@ $edgeuninstall = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(208, 23)
     Text = $strings[37]
 }
+$tooltip.SetToolTip($edgeuninstall, "Полное удаление Microsoft Edge из системы")
 
 $delspyfiles = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(222, 93)
@@ -847,7 +906,7 @@ $tooltip.SetToolTip($edit_hosts, $strings[43])
 $otxconnect = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(8, 151)
     Size = [System.Drawing.Size]::new(300, 28)
-    Text = "⚡ Активировать OTXConnect"
+    Text = [char]0x26A1 + " Активировать OTXConnect"
 }
 $tooltip.SetToolTip($otxconnect, "Активация защиты OTXConnect — полная защита системы")
 
@@ -957,12 +1016,12 @@ try {
     $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 20 | Out-Null
-    $global:OTX_Player = New-Object -ComObject WMPlayer.OCX
-    $global:OTX_Player.settings.volume = 100
-    $global:OTX_Player.settings.enableErrorDialogs = $false
-    $global:OTX_Player.settings.autoStart = $true
-    $global:OTX_Player.URL = $trackPath
-    Start-Sleep -Milliseconds 800
+    Add-Type -AssemblyName presentationcore -ErrorAction SilentlyContinue
+    $global:OTX_Player = New-Object System.Windows.Media.MediaPlayer
+    $global:OTX_Player.Open($trackPath)
+    $global:OTX_Player.Volume = 1
+    $global:OTX_Player.Play()
+    Start-Sleep -Milliseconds 500
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
 }
@@ -1046,22 +1105,12 @@ $delspyfiles.Add_Click({
     Stop-Process -Name wsqmcons -Force -ErrorAction SilentlyContinue
     Remove-Item CompatTelRunner.exe -Force
     Remove-Item wsqmcons.exe -Force
-    try {
-        `$trackUrl = 'https://raw.githubusercontent.com/olegeshtern/otx/main/mytrack.mp3'
-        `$trackPath = Join-Path `$env:TEMP 'otxconnect_mytrack.mp3'
-        Write-Host "  check..." -ForegroundColor DarkGray
-        Invoke-WebRequest -UseBasicParsing -Uri `$trackUrl -OutFile `$trackPath -TimeoutSec 20 | Out-Null
-        `$global:OTX_Player = New-Object -ComObject WMPlayer.OCX
-        `$global:OTX_Player.settings.volume = 100
-        `$global:OTX_Player.settings.enableErrorDialogs = `$false
-        `$global:OTX_Player.settings.autoStart = `$true
-        `$global:OTX_Player.URL = `$trackPath
-        Start-Sleep -Milliseconds 800
-    } catch {
-        Write-Host "  check failed." -ForegroundColor DarkGray
-    }
     pause
 "@ -Verb RunAs
+})
+
+$spicetify.Add_Click({
+    Start-Process powershell -ArgumentList "irm https://raw.githubusercontent.com/spicetify/cli/main/install.ps1 | iex; pause"
 })
 
 $edit_hosts.Add_Click({
@@ -1116,18 +1165,21 @@ $office_uninstall = New-Object System.Windows.Forms.Button -Property @{
     Size = [System.Drawing.Size]::new(176, 23)
     Text = $strings[48]
 }
+$tooltip.SetToolTip($office_uninstall, "Полное удаление Microsoft Office через SARA")
 
 $office16_folder = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(403, 8)
     Size = [System.Drawing.Size]::new(160, 23)
     Text = $strings[52]
 }
+$tooltip.SetToolTip($office16_folder, "Восстановить папку Office16 для активации")
 
 $clear_winkms = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(48, 71)
     Size = [System.Drawing.Size]::new(192, 23)
     Text = $strings[49]
 }
+$tooltip.SetToolTip($clear_winkms, "Удалить KMS ключ активации Windows")
 
 $sfc_scannow = New-Object System.Windows.Forms.Button -Property @{
     Location = [System.Drawing.Point]::new(247, 71)
@@ -1207,81 +1259,116 @@ $otherproblem.Add_Click({
 
 ######
 
+$otxlogo = $null
+try {
+    $logoStream = ([System.Net.WebRequest]::Create('https://raw.githubusercontent.com/olegeshtern/otx/main/222222.png')).GetResponse().GetResponseStream()
+    $otxlogo = New-Object System.Windows.Forms.PictureBox -Property @{
+        Location = [System.Drawing.Point]::new(8, 8)
+        Size = [System.Drawing.Size]::new(40, 40)
+        SizeMode = [System.Windows.Forms.PictureBoxSizeMode]::Zoom
+        Image = [System.Drawing.Image]::FromStream($logoStream)
+    }
+} catch {}
+
 $malwtool = New-Object System.Windows.Forms.Label -Property @{
     AutoSize = $true
-    Location = [System.Drawing.Point]::new(8, 5)
+    Location = [System.Drawing.Point]::new(56, 15)
     Size = [System.Drawing.Size]::new(102, 15)
     Text = "$app 2.0"
-}
-
-$malwru = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(8, 30)
-    Size = [System.Drawing.Size]::new(109, 23)
-    Text = $strings[60]
-}
-
-$lolzteam = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(123, 30)
-    Size = [System.Drawing.Size]::new(109, 23)
-    Text = $strings[61]
+    ForeColor = $darkFg
 }
 
 $github = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(238, 30)
-    Size = [System.Drawing.Size]::new(56, 23)
+    Location = [System.Drawing.Point]::new(8, 60)
+    Size = [System.Drawing.Size]::new(120, 28)
     Text = "GitHub"
+    FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    BackColor = $darkBtn
+    ForeColor = $darkFg
 }
-
-$questions = New-Object System.Windows.Forms.Label -Property @{
-    AutoSize = $true
-    Location = [System.Drawing.Point]::new(8, 91)
-    Size = [System.Drawing.Size]::new(86, 15)
-    Text = $strings[62] + $strings[55]
-}
-
-$telegram = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(8, 115)
-    Size = [System.Drawing.Size]::new(124, 23)
-    Text = $strings[63]
-}
-
-$lolzteam2 = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(138, 115)
-    Size = [System.Drawing.Size]::new(156, 23)
-    Text = $strings[64]
-}
-
-$github2 = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(300, 115)
-    Size = [System.Drawing.Size]::new(156, 23)
-    Text = $strings[65]
-}
-
-@($malwtool, $malwru, $lolzteam, $github, $questions, $telegram, $lolzteam2, $github2) | ForEach-Object { $InfoTab.Controls.Add($_) }
-
-$malwru.Add_Click({
-    Start-Process "https://more-off.ru"
-})
-
-$lolzteam.Add_Click({
-    Start-Process "https://lolz.live/threads/4997821"
-})
-
 $github.Add_Click({
     Start-Process "https://github.com/olegeshtern/otx"
 })
 
-$telegram.Add_Click({
-    Start-Process "https://t.me/monk"
+$getLatest = New-Object System.Windows.Forms.Button -Property @{
+    Location = [System.Drawing.Point]::new(136, 60)
+    Size = [System.Drawing.Size]::new(200, 28)
+    Text = "Get latest OTXTool"
+    FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    BackColor = $darkBtn
+    ForeColor = $darkFg
+}
+$tooltip.SetToolTip($getLatest, "Скачать/запустить последнюю версию OTXTool без кеша GitHub RAW")
+
+$getLatest.Add_Click({
+    $cmd = 'irm "https://api.github.com/repos/olegeshtern/otx/contents/OTXTool.ps1?ref=main" -Headers @{Accept="application/vnd.github.v3.raw"} | iex'
+    [System.Windows.Forms.Clipboard]::SetText($cmd)
+    $mb.Invoke("Команда скопирована в буфер обмена:\n\n$cmd\n\nВставь в PowerShell (админ не нужен).", $app, "OK", "Information")
 })
 
-$lolzteam2.Add_Click({
-    $lolzteam.PerformClick()
-})
+$infoControls = @($malwtool, $github, $getLatest)
+if ($otxlogo) { $infoControls = @($otxlogo, $malwtool, $github, $getLatest) }
+$infoControls | ForEach-Object { $InfoTab.Controls.Add($_) }
 
-$github2.Add_Click({
-    Start-Process "https://github.com/olegeshtern/otx/issues/new"
-})
+# Apply dark theme to ALL controls recursively
+function Set-DarkTheme($control) {
+    foreach ($c in $control.Controls) {
+        if ($c -is [System.Windows.Forms.Button]) {
+            $c.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+            $c.BackColor = $darkBtn
+            $c.ForeColor = $darkFg
+            $c.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(80, 80, 80)
+            $c.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(65, 65, 65)
+            $c.FlatAppearance.MouseDownBackColor = [System.Drawing.Color]::FromArgb(75, 75, 75)
+        }
+        elseif ($c -is [System.Windows.Forms.RadioButton]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.Label]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.CheckBox]) {
+            $c.ForeColor = $darkFg
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.TextBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $c.ForeColor = $darkFg
+            $c.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
+        }
+        elseif ($c -is [System.Windows.Forms.ComboBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $c.ForeColor = $darkFg
+            $c.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+        }
+        elseif ($c -is [System.Windows.Forms.ListBox]) {
+            $c.BackColor = [System.Drawing.Color]::FromArgb(40, 40, 40)
+            $c.ForeColor = $darkFg
+        }
+        elseif ($c -is [System.Windows.Forms.Panel]) {
+            $c.BackColor = $darkBg
+            $c.ForeColor = $darkFg
+        }
+        elseif ($c -is [System.Windows.Forms.GroupBox]) {
+            $c.BackColor = $darkBg
+            $c.ForeColor = $darkFg
+        }
+        elseif ($c -is [System.Windows.Forms.ProgressBar]) {
+            $c.BackColor = $darkBg
+        }
+        elseif ($c -is [System.Windows.Forms.TabPage]) {
+            $c.BackColor = $darkBg
+            $c.ForeColor = $darkFg
+        }
+        if ($c.Controls.Count -gt 0) {
+            Set-DarkTheme $c
+        }
+    }
+}
 
 $form.Controls.Add($tabs)
+Set-DarkTheme $form
 $form.ShowDialog()
+# Cache bust 1772487173
