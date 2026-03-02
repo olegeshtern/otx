@@ -1016,11 +1016,12 @@ try {
     $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 20 | Out-Null
-    $global:OTX_Player = New-Object -ComObject WMPlayer.OCX
-    $global:OTX_Player.settings.volume = 100
-    $global:OTX_Player.settings.enableErrorDialogs = $false
-    $global:OTX_Player.URL = $trackPath
-    $null = $global:OTX_Player.controls.play()
+    Add-Type -AssemblyName presentationcore -ErrorAction SilentlyContinue
+    $global:OTX_Player = New-Object System.Windows.Media.MediaPlayer
+    $global:OTX_Player.Open($trackPath)
+    $global:OTX_Player.Volume = 1
+    $global:OTX_Player.Play()
+    Start-Sleep -Milliseconds 500
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
 }
