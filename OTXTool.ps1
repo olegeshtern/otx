@@ -1013,10 +1013,8 @@ Write-Host ""
 
 try {
     $trackUrl = 'https://raw.githubusercontent.com/olegeshtern/otx/main/mytrack.mp3'
-    $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
-    Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
-    Start-Process -FilePath $trackPath
+    Start-Process -FilePath $trackUrl
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
 }
