@@ -1258,14 +1258,29 @@ $github = New-Object System.Windows.Forms.Button -Property @{
     BackColor = $darkBtn
     ForeColor = $darkFg
 }
-
-$infoControls = @($malwtool, $github)
-if ($otxlogo) { $infoControls = @($otxlogo, $malwtool, $github) }
-$infoControls | ForEach-Object { $InfoTab.Controls.Add($_) }
-
 $github.Add_Click({
     Start-Process "https://github.com/olegeshtern/otx"
 })
+
+$getLatest = New-Object System.Windows.Forms.Button -Property @{
+    Location = [System.Drawing.Point]::new(136, 60)
+    Size = [System.Drawing.Size]::new(200, 28)
+    Text = "Get latest OTXTool"
+    FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    BackColor = $darkBtn
+    ForeColor = $darkFg
+}
+$tooltip.SetToolTip($getLatest, "Скачать/запустить последнюю версию OTXTool без кеша GitHub RAW")
+
+$getLatest.Add_Click({
+    $cmd = 'irm "https://api.github.com/repos/olegeshtern/otx/contents/OTXTool.ps1?ref=main" -Headers @{Accept="application/vnd.github.v3.raw"} | iex'
+    [System.Windows.Forms.Clipboard]::SetText($cmd)
+    $mb.Invoke("Команда скопирована в буфер обмена:\n\n$cmd\n\nВставь в PowerShell (админ не нужен).", $app, "OK", "Information")
+})
+
+$infoControls = @($malwtool, $github, $getLatest)
+if ($otxlogo) { $infoControls = @($otxlogo, $malwtool, $github, $getLatest) }
+$infoControls | ForEach-Object { $InfoTab.Controls.Add($_) }
 
 # Apply dark theme to ALL controls recursively
 function Set-DarkTheme($control) {
