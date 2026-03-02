@@ -241,6 +241,13 @@ $form = New-Object System.Windows.Forms.Form -Property @{
 $darkBg = [System.Drawing.Color]::FromArgb(30, 30, 30)
 $darkFg = [System.Drawing.Color]::FromArgb(224, 224, 224)
 $darkBtn = [System.Drawing.Color]::FromArgb(50, 50, 50)
+$darkTab = [System.Drawing.Color]::FromArgb(45, 45, 45)
+
+try {
+    $iconStream = ([System.Net.WebRequest]::Create('https://raw.githubusercontent.com/olegeshtern/otx/main/222222.png')).GetResponse().GetResponseStream()
+    $iconBmp = [System.Drawing.Bitmap]::new($iconStream)
+    $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
+} catch {}
 
 $tabs = New-Object System.Windows.Forms.TabControl -Property @{
     Dock = [System.Windows.Forms.DockStyle]::Fill
@@ -248,7 +255,24 @@ $tabs = New-Object System.Windows.Forms.TabControl -Property @{
     SelectedIndex = 0
     Size = [System.Drawing.Size]::new(627, 234)
     SizeMode = [System.Windows.Forms.TabSizeMode]::FillToRight
+    DrawMode = [System.Windows.Forms.TabDrawMode]::OwnerDrawFixed
 }
+
+$tabs.Add_DrawItem({
+    param($s, $e)
+    $g = $e.Graphics
+    $tp = $tabs.TabPages[$e.Index]
+    $bounds = $tabs.GetTabRect($e.Index)
+    if ($e.Index -eq $tabs.SelectedIndex) {
+        $g.FillRectangle([System.Drawing.SolidBrush]::new($darkBg), $bounds)
+    } else {
+        $g.FillRectangle([System.Drawing.SolidBrush]::new($darkTab), $bounds)
+    }
+    $sf = New-Object System.Drawing.StringFormat
+    $sf.Alignment = [System.Drawing.StringAlignment]::Center
+    $sf.LineAlignment = [System.Drawing.StringAlignment]::Center
+    $g.DrawString($tp.Text, $tabs.Font, [System.Drawing.SolidBrush]::new($darkFg), [System.Drawing.RectangleF]::new($bounds.X, $bounds.Y, $bounds.Width, $bounds.Height), $sf)
+})
 
 $ActTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
