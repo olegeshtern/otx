@@ -953,13 +953,13 @@ Start-Sleep -Milliseconds 500
 Clear-Host
 
 Write-Host "" 
-Write-Host "   OOOOOO  TTTTTTTT  XX    XX" -ForegroundColor Cyan
-Write-Host "  OO    OO    TT     XX    XX" -ForegroundColor Cyan
-Write-Host "  OO    OO    TT      XX  XX " -ForegroundColor Cyan
-Write-Host "  OO    OO    TT       XXXX  " -ForegroundColor Cyan
-Write-Host "  OO    OO    TT      XX  XX " -ForegroundColor Cyan
-Write-Host "  OO    OO    TT     XX    XX" -ForegroundColor Cyan
-Write-Host "   OOOOOO     TT     XX    XX" -ForegroundColor Cyan
+Write-Host "   OOOOOOO   TTTTTTTTT   XX     XX" -ForegroundColor Cyan
+Write-Host "  OO     OO     TT       XXX   XXX" -ForegroundColor Cyan
+Write-Host "  OO     OO     TT       XXXX XXXX" -ForegroundColor Cyan
+Write-Host "  OO     OO     TT       XX XXX XX" -ForegroundColor Cyan
+Write-Host "  OO     OO     TT       XX  X  XX" -ForegroundColor Cyan
+Write-Host "  OO     OO     TT       XX     XX" -ForegroundColor Cyan
+Write-Host "   OOOOOOO      TT       XX     XX" -ForegroundColor Cyan
 Write-Host "" 
 Start-Sleep -Milliseconds 800
 
@@ -1017,11 +1017,13 @@ try {
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
     try {
-        $wmp = New-Object -ComObject WMPlayer.OCX
-        $media = $wmp.newMedia($trackPath)
-        $wmp.currentPlaylist.clear() | Out-Null
-        $wmp.currentPlaylist.appendItem($media) | Out-Null
-        $wmp.controls.play() | Out-Null
+        if (-not $global:OTX_WMP) {
+            $global:OTX_WMP = New-Object -ComObject WMPlayer.OCX
+            $global:OTX_WMP.settings.volume = 100
+        }
+        $global:OTX_WMP.URL = $trackPath
+        $null = $global:OTX_WMP.controls.play()
+        Start-Sleep -Milliseconds 300
     } catch {
         Start-Process -FilePath $trackPath
     }
