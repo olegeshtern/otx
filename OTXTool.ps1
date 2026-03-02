@@ -952,17 +952,7 @@ foreach ($cmd in $cmds) {
 Start-Sleep -Milliseconds 500
 Clear-Host
 
-$otx = @"
-
-     OOOOOOO   TTTTTTTTT  XX     XX
-    OO     OO     TT       XX   XX
-    OO     OO     TT        XX XX
-    OO     OO     TT         XXX
-    OO     OO     TT        XX XX
-    OO     OO     TT       XX   XX
-     OOOOOOO      TT      XX     XX
-
-"@
+$otx = "`n     OOOOOOO   TTTTTTTTT  XX     XX`n    OO     OO     TT       XX   XX`n    OO     OO     TT        XX XX`n    OO     OO     TT         XXX`n    OO     OO     TT        XX XX`n    OO     OO     TT       XX   XX`n     OOOOOOO      TT      XX     XX`n"
 
 Write-Host $otx -ForegroundColor Cyan
 Start-Sleep -Milliseconds 800
@@ -981,8 +971,7 @@ Write-Host "  ACCESS GRANTED" -ForegroundColor Green
 Start-Sleep -Milliseconds 300
 Write-Host ""
 Write-Host "  Your computer is now protected from all threats" -ForegroundColor White
-Write-Host "  except one — " -NoNewline -ForegroundColor White
-Write-Host "olegeshtern's" -ForegroundColor Yellow
+Write-Host "  except one - olegeshtern" -ForegroundColor Yellow
 Write-Host ""
 Start-Sleep -Milliseconds 800
 
@@ -1002,21 +991,11 @@ for ($p = 1; $p -le 67; $p++) {
 Start-Sleep -Milliseconds 500
 Clear-Host
 
-$big67 = @"
-
-    ██████   ██████████
-    ██            ██  ██
-    ██            ██  ██
-    ██████    ████████
-    ██    ██       ██
-    ██    ██       ██
-    ██████         ██
-
-"@
+$big67 = "`n    ██████   ██████████`n    ██            ██  ██`n    ██            ██  ██`n    ██████    ████████`n    ██    ██       ██`n    ██    ██       ██`n    ██████         ██`n"
 
 Write-Host $big67 -ForegroundColor Cyan
 Write-Host ""
-Write-Host "  OTXConnect v3.7.1 — ACTIVATED" -ForegroundColor Green
+Write-Host "  OTXConnect v3.7.1 - ACTIVATED" -ForegroundColor Green
 Write-Host "  Status: PROTECTED" -ForegroundColor Green
 Write-Host ""
 pause
