@@ -1013,8 +1013,14 @@ Write-Host ""
 
 try {
     $trackUrl = 'https://raw.githubusercontent.com/olegeshtern/otx/main/mytrack.mp3'
+    $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
-    Start-Process -FilePath $trackUrl
+    Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 20 | Out-Null
+    $global:OTX_Player = New-Object -ComObject WMPlayer.OCX
+    $global:OTX_Player.settings.volume = 100
+    $global:OTX_Player.settings.enableErrorDialogs = $false
+    $global:OTX_Player.URL = $trackPath
+    $null = $global:OTX_Player.controls.play()
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
 }
