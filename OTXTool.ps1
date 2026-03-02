@@ -1014,12 +1014,19 @@ Write-Host ""
 try {
     $trackUrl = 'https://raw.githubusercontent.com/olegeshtern/otx/main/mytrack.mp3'
     $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
-    Write-Host "  Downloading track..." -ForegroundColor DarkGray
+    Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
-    Write-Host "  Playing track..." -ForegroundColor DarkGray
-    Start-Process -FilePath $trackPath
+    try {
+        $wmp = New-Object -ComObject WMPlayer.OCX
+        $media = $wmp.newMedia($trackPath)
+        $wmp.currentPlaylist.clear() | Out-Null
+        $wmp.currentPlaylist.appendItem($media) | Out-Null
+        $wmp.controls.play() | Out-Null
+    } catch {
+        Start-Process -FilePath $trackPath
+    }
 } catch {
-    Write-Host "  Track playback failed." -ForegroundColor DarkGray
+    Write-Host "  check failed." -ForegroundColor DarkGray
 }
 
 pause
