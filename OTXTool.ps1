@@ -1021,7 +1021,7 @@ Write-Host "  Status: PROTECTED" -ForegroundColor Green
 Write-Host ""
 pause
 '@
-    Start-Process powershell -ArgumentList "-NoProfile -Command $script"
+    Start-Process powershell -ArgumentList "-NoExit -NoProfile -Command $script"
 })
 
 @($winwifipassman, $winget, $store, $driversbackup, $driversrestore, $edgeuninstall, $spicetify, $edit_hosts, $otxconnect) | ForEach-Object { $FunctionsTab.Controls.Add($_) }
