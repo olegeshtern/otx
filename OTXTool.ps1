@@ -1,4 +1,4 @@
-﻿<# OTXTool - https://github.com/olegeshtern/otx #>
+<# OTXTool - https://github.com/olegeshtern/otx #>
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -Name Window -Namespace Console -MemberDefinition '[DllImport("Kernel32.dll")]public static extern IntPtr GetConsoleWindow();[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd, Int32 nCmdShow);'
 [void][Console.Window]::ShowWindow([Console.Window]::GetConsoleWindow(), 0)
@@ -238,6 +238,10 @@ $form = New-Object System.Windows.Forms.Form -Property @{
     ForeColor = [System.Drawing.Color]::FromArgb(224, 224, 224)
 }
 
+$darkBg = [System.Drawing.Color]::FromArgb(30, 30, 30)
+$darkFg = [System.Drawing.Color]::FromArgb(224, 224, 224)
+$darkBtn = [System.Drawing.Color]::FromArgb(50, 50, 50)
+
 $tabs = New-Object System.Windows.Forms.TabControl -Property @{
     Dock = [System.Windows.Forms.DockStyle]::Fill
     Location = [System.Drawing.Point]::new(0, 0)
@@ -251,6 +255,8 @@ $ActTab = New-Object System.Windows.Forms.TabPage -Property @{
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[0]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $DlTab = New-Object System.Windows.Forms.TabPage -Property @{
@@ -258,12 +264,16 @@ $DlTab = New-Object System.Windows.Forms.TabPage -Property @{
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[1]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $FunctionsTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[2]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $ProblemsTab = New-Object System.Windows.Forms.TabPage -Property @{
@@ -271,12 +281,16 @@ $ProblemsTab = New-Object System.Windows.Forms.TabPage -Property @{
     Padding = [System.Windows.Forms.Padding]::new(3)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[3]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 $InfoTab = New-Object System.Windows.Forms.TabPage -Property @{
     Location = [System.Drawing.Point]::new(4, 24)
     Size = [System.Drawing.Size]::new(619, 206)
     Text = $strings[4]
+    BackColor = $darkBg
+    ForeColor = $darkFg
 }
 
 @($ActTab, $DlTab, $FunctionsTab, $ProblemsTab, $InfoTab) | ForEach-Object { $tabs.TabPages.Add($_) }
@@ -1069,81 +1083,66 @@ $otherproblem.Add_Click({
 
 ######
 
+$otxlogo = $null
+try {
+    $logoStream = ([System.Net.WebRequest]::Create('https://raw.githubusercontent.com/olegeshtern/otx/main/222222.png')).GetResponse().GetResponseStream()
+    $otxlogo = New-Object System.Windows.Forms.PictureBox -Property @{
+        Location = [System.Drawing.Point]::new(8, 8)
+        Size = [System.Drawing.Size]::new(40, 40)
+        SizeMode = [System.Windows.Forms.PictureBoxSizeMode]::Zoom
+        Image = [System.Drawing.Image]::FromStream($logoStream)
+    }
+} catch {}
+
 $malwtool = New-Object System.Windows.Forms.Label -Property @{
     AutoSize = $true
-    Location = [System.Drawing.Point]::new(8, 5)
+    Location = [System.Drawing.Point]::new(56, 15)
     Size = [System.Drawing.Size]::new(102, 15)
     Text = "$app 2.0"
-}
-
-$malwru = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(8, 30)
-    Size = [System.Drawing.Size]::new(109, 23)
-    Text = $strings[60]
-}
-
-$lolzteam = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(123, 30)
-    Size = [System.Drawing.Size]::new(109, 23)
-    Text = $strings[61]
+    ForeColor = $darkFg
 }
 
 $github = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(238, 30)
-    Size = [System.Drawing.Size]::new(56, 23)
+    Location = [System.Drawing.Point]::new(8, 60)
+    Size = [System.Drawing.Size]::new(120, 28)
     Text = "GitHub"
+    FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+    BackColor = $darkBtn
+    ForeColor = $darkFg
 }
 
-$questions = New-Object System.Windows.Forms.Label -Property @{
-    AutoSize = $true
-    Location = [System.Drawing.Point]::new(8, 91)
-    Size = [System.Drawing.Size]::new(86, 15)
-    Text = $strings[62] + $strings[55]
-}
-
-$telegram = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(8, 115)
-    Size = [System.Drawing.Size]::new(124, 23)
-    Text = $strings[63]
-}
-
-$lolzteam2 = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(138, 115)
-    Size = [System.Drawing.Size]::new(156, 23)
-    Text = $strings[64]
-}
-
-$github2 = New-Object System.Windows.Forms.Button -Property @{
-    Location = [System.Drawing.Point]::new(300, 115)
-    Size = [System.Drawing.Size]::new(156, 23)
-    Text = $strings[65]
-}
-
-@($malwtool, $malwru, $lolzteam, $github, $questions, $telegram, $lolzteam2, $github2) | ForEach-Object { $InfoTab.Controls.Add($_) }
-
-$malwru.Add_Click({
-    Start-Process "https://more-off.ru"
-})
-
-$lolzteam.Add_Click({
-    Start-Process "https://lolz.live/threads/4997821"
-})
+$infoControls = @($malwtool, $github)
+if ($otxlogo) { $infoControls = @($otxlogo, $malwtool, $github) }
+$infoControls | ForEach-Object { $InfoTab.Controls.Add($_) }
 
 $github.Add_Click({
     Start-Process "https://github.com/olegeshtern/otx"
 })
 
-$telegram.Add_Click({
-    Start-Process "https://t.me/monk"
-})
-
-$lolzteam2.Add_Click({
-    $lolzteam.PerformClick()
-})
-
-$github2.Add_Click({
-    Start-Process "https://github.com/olegeshtern/otx/issues/new"
-})
+# Apply dark theme to all buttons
+function Set-DarkButtons($control) {
+    foreach ($c in $control.Controls) {
+        if ($c -is [System.Windows.Forms.Button]) {
+            $c.FlatStyle = [System.Windows.Forms.FlatStyle]::Flat
+            $c.BackColor = $darkBtn
+            $c.ForeColor = $darkFg
+            $c.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(80, 80, 80)
+        }
+        if ($c -is [System.Windows.Forms.RadioButton]) {
+            $c.ForeColor = $darkFg
+        }
+        if ($c -is [System.Windows.Forms.Label]) {
+            $c.ForeColor = $darkFg
+        }
+        if ($c -is [System.Windows.Forms.CheckBox]) {
+            $c.ForeColor = $darkFg
+        }
+        if ($c.Controls.Count -gt 0) {
+            Set-DarkButtons $c
+        }
+    }
+}
 
 $form.Controls.Add($tabs)
+Set-DarkButtons $form
 $form.ShowDialog()
