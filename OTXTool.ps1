@@ -1017,13 +1017,15 @@ try {
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
     try {
-        if (-not $global:OTX_WMP) {
-            $global:OTX_WMP = New-Object -ComObject WMPlayer.OCX
-            $global:OTX_WMP.settings.volume = 100
-        }
-        $global:OTX_WMP.URL = $trackPath
-        $null = $global:OTX_WMP.controls.play()
-        Start-Sleep -Milliseconds 300
+        Add-Type -Namespace OTX -Name WinMM -MemberDefinition @"
+[DllImport(\"winmm.dll\", CharSet = CharSet.Auto)]
+public static extern int mciSendString(string command, System.Text.StringBuilder buffer, int bufferSize, IntPtr hwndCallback);
+"@
+        $alias = "otx" + [Guid]::NewGuid().ToString("N")
+        [OTX.WinMM]::mciSendString("close $alias", $null, 0, [IntPtr]::Zero) | Out-Null
+        [OTX.WinMM]::mciSendString("open `"$trackPath`" type mpegvideo alias $alias", $null, 0, [IntPtr]::Zero) | Out-Null
+        [OTX.WinMM]::mciSendString("setaudio $alias volume to 1000", $null, 0, [IntPtr]::Zero) | Out-Null
+        [OTX.WinMM]::mciSendString("play $alias", $null, 0, [IntPtr]::Zero) | Out-Null
     } catch {
         Start-Process -FilePath $trackPath
     }
