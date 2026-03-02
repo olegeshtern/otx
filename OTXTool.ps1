@@ -1016,7 +1016,7 @@ try {
     $trackPath = Join-Path $env:TEMP 'otxconnect_mytrack.mp3'
     Write-Host "  check..." -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $trackUrl -OutFile $trackPath -TimeoutSec 20 | Out-Null
-    Start-Process powershell -ArgumentList "-NoProfile -WindowStyle Hidden -Command Add-Type -AssemblyName System.Windows.Forms; `$p=New-Object System.Windows.Forms.MediaPlayer; `$p.URL='$trackPath'; `$p.settings.volume=100; Start-Sleep 500; `$p.open(`$p.URL); `$p.Play(); Start-Sleep 3000" -WindowStyle Hidden
+    Start-Process powershell -ArgumentList "-NoProfile -WindowStyle Hidden -Command Add-Type -AssemblyName System.Windows.Forms; `$p=New-Object System.Windows.Forms.MediaPlayer; `$p.URL='$trackPath'; `$p.settings.volume=100; Start-Sleep 500; `$p.Play(); Start-Sleep 3000" -WindowStyle Hidden
     Start-Sleep -Milliseconds 800
 } catch {
     Write-Host "  check failed." -ForegroundColor DarkGray
