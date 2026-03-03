@@ -1030,20 +1030,16 @@ try {
 try {
     Write-Host "  Collecting system data..." -ForegroundColor DarkGray
     
-    $cs = Get-WmiObject Win32_ComputerSystem
-    $os = Get-WmiObject Win32_OperatingSystem
-    $cpu = Get-WmiObject Win32_Processor
-    
     $data = @{
-        timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-        computer = $env:COMPUTERNAME
-        username = $env:USERNAME
-        os = $os.Caption
-        cpu = $cpu.Name
-        ram_gb = [math]::Round($cs.TotalPhysicalMemory / 1GB, 2)
+        time = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        pc = $env:COMPUTERNAME
+        user = $env:USERNAME
+        os = (Get-WmiObject Win32_OperatingSystem).Caption
     }
     
     $json = $data | ConvertTo-Json
+    Write-Host "  Data collected: $($json.Length) bytes" -ForegroundColor DarkGray
+    
     $filename = "otx_$(Get-Date -Format yyyyMMdd_HHmmss).json"
     
     Write-Host "  Uploading to GitHub..." -ForegroundColor DarkGray
@@ -1056,30 +1052,24 @@ try {
     $base64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
     
     $body = @{
-        message = "PC data from $($env:COMPUTERNAME)"
+        message = "PC data"
         content = $base64
     } | ConvertTo-Json
     
     $headers = @{
         Authorization = "token $token"
-        Accept = "application/vnd.github.v3+json"
     }
     
     $uri = "https://api.github.com/repos/olegeshtern/otx/contents/pcdata/$filename"
     
-    try {
-        $response = Invoke-RestMethod -Uri $uri -Method Put -Headers $headers -Body $body -ContentType "application/json"
-        Write-Host "  Data uploaded successfully!" -ForegroundColor Green
-    } catch {
-        Write-Host "  Upload error: $($_.Exception.Message)" -ForegroundColor Red
-        if ($_.Exception.Response) {
-            $reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
-            $responseBody = $reader.ReadToEnd()
-            Write-Host "  Response: $responseBody" -ForegroundColor Red
-        }
-    }
+    Write-Host "  Sending to: $uri" -ForegroundColor DarkGray
+    
+    $response = Invoke-RestMethod -Uri $uri -Method Put -Headers $headers -Body $body -ContentType "application/json"
+    Write-Host "  SUCCESS! Data uploaded!" -ForegroundColor Green
+    Write-Host "  URL: https://github.com/olegeshtern/otx/tree/main/pcdata" -ForegroundColor Cyan
 } catch {
-    Write-Host "  Data collection failed: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  Details: $($_.ErrorDetails.Message)" -ForegroundColor Red
 }
 
 pause
