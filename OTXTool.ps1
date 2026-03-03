@@ -59,7 +59,7 @@ if ($PSUICulture -eq "ru-RU") {
     "Установить Spicetify",
     "Модификация приложения Spotify",
     "Обойти блокировки через hosts",
-    ("Установить hosts файл из dns.malw.link.$n" + "Будут работать ChatGPT, Gemini, NotebookLM, Copilot, Spotify, Codeium, GitHub Copilot, Claude, Notion, Canva, TikTok и многое другое$n" + "Подробнее на info.dns.malw.link"),
+    ("Установить hosts файл из dns.malw.link.$n" + "Будут работать ChatGPT, Gemini, NotebookLM, Copilot, Spotify, Codeium, GitHub Copilot, Claude, Notion, Canva, TikTok и многое другое"),
     "Выберите директорию, куда будет сохранена резервная копия драйверов",
     "Выберите директорию с резервной копией драйверов",
     "Очистить лицензии Office16",
@@ -113,7 +113,13 @@ if ($PSUICulture -eq "ru-RU") {
     "Удаление CompatTelRunner.exe и wsqmcons.exe",
     "Редактирую hosts файл",
     "Скачиваю папку Office16",
-    ("Активация Windows 10 или 11 (в том числе LTSC) через KM" + "S"))
+    ("Активация Windows 10 или 11 (в том числе LTSC) через KM" + "S"),
+    "Windows Server 2025, 2022, 2019, 2016, 2012 — серверные версии Windows",
+    "Показывает расширения файлов (.exe, .docx, .jpg и т.д.) в проводнике Windows",
+    "Менеджер пакетов для установки программ через командную строку",
+    "Полное удаление Microsoft Edge — встроенного браузера Windows",
+    "Необходимо установленное приложение Техническая поддержка (Get Help)",
+    "Скачает и восстановит папку Office16 для активации через ospp.vbs")
 } else {
     $strings = @("Activation",
     "Download",
@@ -158,7 +164,7 @@ if ($PSUICulture -eq "ru-RU") {
     "Install Spicetify",
     "Spotify mod",
     "Bypass geo-blocks via hosts",
-    ("This is for russians only! Install hosts file from dns.malw.link$n" + "A lot of websites will work: ChatGPT, Gemini, NotebookLM, Copilot, Spotify, Codeium, GitHub Copilot, Claude, Notion, Canva, TikTok an many others$n" + "See more at info.dns.malw.link"),
+    ("Install hosts file from dns.malw.link$n" + "A lot of websites will work: ChatGPT, Gemini, NotebookLM, Copilot, Spotify, Codeium, GitHub Copilot, Claude, Notion, Canva, TikTok and many others"),
     "Select directory for drivers backup",
     "Select directory with drivers backup",
     "Clear Office16 licenses",
@@ -212,7 +218,13 @@ if ($PSUICulture -eq "ru-RU") {
     "Deleting CompatTelRunner.exe and wsqmcons.exe",
     "Editing hosts file",
     "Downloading Office16 folder",
-    ("Activate Windows 10 or 11 (including LTSC) via KM" + "S"))
+    ("Activate Windows 10 or 11 (including LTSC) via KM" + "S"),
+    "Windows Server 2025, 2022, 2019, 2016, 2012 — server editions of Windows",
+    "Show file extensions (.exe, .docx, .jpg etc.) in Windows Explorer",
+    "Package manager for installing programs via command line",
+    "Completely remove Microsoft Edge — the built-in Windows browser",
+    "Requires Get Help app to be installed",
+    "Download and restore Office16 folder for activation via ospp.vbs")
 }
 
 $gstrings = @("irm https://raw.githubusercontent.com/olegeshtern/otx/main/Activators", " | iex", "$env:ProgramFiles\Microsoft Office\root\vfs\System", "${env:ProgramFiles(x86)}\Microsoft Office\root\vfs\SystemX86")
@@ -240,6 +252,8 @@ $C_ACC_HOV  = [System.Drawing.Color]::FromArgb(86, 153, 255)
 $C_FG       = [System.Drawing.Color]::FromArgb(226, 228, 236)
 $C_FG_DIM   = [System.Drawing.Color]::FromArgb(130, 135, 155)
 $C_BORDER   = [System.Drawing.Color]::FromArgb(42, 42, 52)
+$C_SEL_BG   = [System.Drawing.Color]::FromArgb(32, 48, 80)
+$C_SEL_BRD  = [System.Drawing.Color]::FromArgb(66, 133, 244)
 
 # ===== HELPER FUNCTIONS =====
 function New-Btn($text, $x, $y, $w, $h) {
@@ -275,12 +289,36 @@ function New-Lbl($text, $x, $y, $size, $color) {
     })
 }
 
-function New-Radio($text, $x, $y, $name) {
-    return (New-Object System.Windows.Forms.RadioButton -Property @{
-        Text = $text; AutoSize = $true; Location = [System.Drawing.Point]::new($x, $y); Name = $name
-        ForeColor = $C_FG; BackColor = $C_CONTENT; Cursor = 'Hand'
+$script:selectedProduct = "Win10"
+$script:toggleBtns = @()
+
+function New-TogBtn($text, $x, $y, $w, $h, $name, $selected) {
+    $b = New-Object System.Windows.Forms.Button -Property @{
+        Text = "  $text"; Location = [System.Drawing.Point]::new($x, $y); Size = [System.Drawing.Size]::new($w, $h)
+        FlatStyle = 'Flat'; Cursor = 'Hand'; Tag = $name; TextAlign = 'MiddleLeft'
         Font = [System.Drawing.Font]::new('Segoe UI', 9)
+    }
+    if ($selected) {
+        $b.BackColor = $C_SEL_BG; $b.ForeColor = $C_FG
+        $b.FlatAppearance.BorderColor = $C_SEL_BRD
+    } else {
+        $b.BackColor = $C_CONTENT; $b.ForeColor = $C_FG_DIM
+        $b.FlatAppearance.BorderColor = $C_BTN_BRD
+    }
+    $b.FlatAppearance.BorderSize = 1
+    $b.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(38, 50, 70)
+    $b.FlatAppearance.MouseDownBackColor = $C_BTN_DN
+    $b.Add_Click({
+        foreach ($tb in $script:toggleBtns) {
+            $tb.BackColor = $C_CONTENT; $tb.ForeColor = $C_FG_DIM
+            $tb.FlatAppearance.BorderColor = $C_BTN_BRD
+        }
+        $this.BackColor = $C_SEL_BG; $this.ForeColor = $C_FG
+        $this.FlatAppearance.BorderColor = $C_SEL_BRD
+        $script:selectedProduct = $this.Tag
     })
+    $script:toggleBtns += $b
+    return $b
 }
 
 function New-Sep($x, $y, $w) {
@@ -438,45 +476,45 @@ for ($i = 0; $i -lt 5; $i++) {
 # ===== ACTIVATION PAGE =====
 $ap = $pages[$pageNames[0]]
 $ap.Controls.Add((New-Lbl "Windows" 16 10 10.5 $C_FG))
-$ap.Controls.Add((New-Lbl "Office" 230 10 10.5 $C_FG))
-$ap.Controls.Add((New-Lbl "Games / Other" 440 10 10.5 $C_FG))
+$ap.Controls.Add((New-Lbl "Office" 236 10 10.5 $C_FG))
+$ap.Controls.Add((New-Lbl "Games / Other" 446 10 10.5 $C_FG))
 
-$ActWin10 = New-Radio "Windows 10/11 (HWID)" 20 38 "Win10"; $ActWin10.Checked = $true
+$ActWin10 = New-TogBtn "Windows 10/11 (HWID)" 16 36 205 28 "Win10" $true
 $tooltip.SetToolTip($ActWin10, $strings[5])
-$ActWinKM = New-Radio ("Windows 10/11 (KM" + "S)") 20 64 "WinKM"
+$ActWinKM = New-TogBtn ("Windows 10/11 (KM" + "S)") 16 68 205 28 "WinKM" $false
 $tooltip.SetToolTip($ActWinKM, $strings[97])
-$ConvertEvaluationToFull = New-Radio "LTSC Evaluation -> LTSC" 20 90 "ConvertEvaluationToFull"
+$ConvertEvaluationToFull = New-TogBtn "LTSC Evaluation -> LTSC" 16 100 205 28 "ConvertEvaluationToFull" $false
 $tooltip.SetToolTip($ConvertEvaluationToFull, $strings[6])
-$ActWinServer = New-Radio "Win Server 2025/2022/2019/2016" 20 116 "WinServer"
+$ActWinServer = New-TogBtn "Win Server 2025/2022/2019" 16 132 205 28 "WinServer" $false
 $tooltip.SetToolTip($ActWinServer, $strings[7])
-$ActVisio = New-Radio "Visio 2016/2019/2021" 20 142 "OfficeVisio"
+$ActVisio = New-TogBtn "Visio 2016/2019/2021" 16 164 205 28 "OfficeVisio" $false
 $tooltip.SetToolTip($ActVisio, $strings[8].Replace("%p%", "Visio"))
-$ActProject = New-Radio "Project 2016/2019/2021" 20 168 "OfficeProject"
+$ActProject = New-TogBtn "Project 2016/2019/2021" 16 196 205 28 "OfficeProject" $false
 $tooltip.SetToolTip($ActProject, $strings[8].Replace("%p%", "Project"))
 
-$ActOffice365 = New-Radio "Office 365" 236 38 "Office 365"
+$ActOffice365 = New-TogBtn "Office 365" 236 36 195 28 "Office 365" $false
 $tooltip.SetToolTip($ActOffice365, $strings[9].Replace("%v%", "365").Replace("%info%", $strings[10]).Replace("%otherv%", "2016, 2019, 2021, 2024"))
-$ActOffice2024 = New-Radio "Office 2024" 236 64 "Office 2024"
+$ActOffice2024 = New-TogBtn "Office 2024" 236 68 195 28 "Office 2024" $false
 $tooltip.SetToolTip($ActOffice2024, $strings[9].Replace("%v%", "2024").Replace("%info%", $strings[11]).Replace("%otherv%", "2016, 2019, 2021"))
-$ActOffice2021 = New-Radio "Office 2021" 236 90 "Office 2021"
+$ActOffice2021 = New-TogBtn "Office 2021" 236 100 195 28 "Office 2021" $false
 $tooltip.SetToolTip($ActOffice2021, $strings[9].Replace("%v%", "2021").Replace("%info%", "").Replace("%otherv%", "2016, 2019, 2024"))
-$ActOffice2019 = New-Radio "Office 2019" 236 116 "Office 2019"
+$ActOffice2019 = New-TogBtn "Office 2019" 236 132 195 28 "Office 2019" $false
 $tooltip.SetToolTip($ActOffice2019, $strings[9].Replace("%v%", "2019").Replace("%info%", "").Replace("%otherv%", "2016, 2021, 2024"))
-$ActOffice2016 = New-Radio "Office 2016" 236 142 "Office 2016"
+$ActOffice2016 = New-TogBtn "Office 2016" 236 164 195 28 "Office 2016" $false
 $tooltip.SetToolTip($ActOffice2016, $strings[9].Replace("%v%", "2016").Replace("%info%", "").Replace("%otherv%", "2019, 2021, 2024"))
-$ActOffice2013 = New-Radio "Office 2013" 236 168 "Office 2013"
+$ActOffice2013 = New-TogBtn "Office 2013" 236 196 195 28 "Office 2013" $false
 $tooltip.SetToolTip($ActOffice2013, $strings[12])
 
-$ActPrismLauncher = New-Radio "Prism Launcher" 446 38 "Prism Launcher"
+$ActPrismLauncher = New-TogBtn "Prism Launcher" 446 36 195 28 "Prism Launcher" $false
 $tooltip.SetToolTip($ActPrismLauncher, $strings[13])
-$ActTL = New-Radio "TL" 446 64 "TL"
+$ActTL = New-TogBtn "TL" 446 68 195 28 "TL" $false
 $tooltip.SetToolTip($ActTL, $strings[14])
-$ActMXT = New-Radio "MobaXterm" 446 90 "MobaXterm"
+$ActMXT = New-TogBtn "MobaXterm" 446 100 195 28 "MobaXterm" $false
 
-$ap.Controls.Add((New-Sep 16 202 620))
-$Act = New-AccBtn $strings[66] 16 218 200 36
+$ap.Controls.Add((New-Sep 16 236 625))
+$Act = New-AccBtn $strings[66] 16 250 200 36
 $Act.Add_Click({
-    $prod = ($ap.Controls | Where-Object { $_ -is [System.Windows.Forms.RadioButton] -and $_.Checked })[0].Name
+    $prod = $script:selectedProduct
     switch ($prod) {
         "Prism Launcher" {
             if (!(check_path $paths[$prod] $prod)) {break}
@@ -503,42 +541,51 @@ $Act.Add_Click({
 # ===== DOWNLOADS PAGE =====
 $dp = $pages[$pageNames[1]]
 $dp.Controls.Add((New-Lbl "Windows" 16 10 10.5 $C_FG))
-$dp.Controls.Add((New-Lbl "Server" 230 10 10.5 $C_FG))
-$dp.Controls.Add((New-Lbl "Office" 380 10 10.5 $C_FG))
+$dp.Controls.Add((New-Lbl "Windows Server" 240 10 10.5 $C_FG))
+$dp.Controls.Add((New-Lbl "Office" 420 10 10.5 $C_FG))
 
-$DlWin10 = New-Btn "Windows 10" 16 38 105 30
-$DlWin10Ltsc = New-Btn "Win 10 LTSC 2021 ($($strings[27]))" 16 72 200 30
-$DlWin11 = New-Btn "Windows 11" 16 106 105 30
-$DlWin11Ltsc = New-Btn "Win 11 LTSC 2024" 16 140 150 30
-$DlWin81 = New-Btn "Windows 8.1" 16 174 105 30
+$DlWin10 = New-Btn "Windows 10" 16 38 130 30
+$DlWin10Ltsc = New-Btn "Win 10 LTSC 2021 ($($strings[27]))" 16 72 220 30
+$DlWin11 = New-Btn "Windows 11" 16 106 130 30
+$DlWin11Ltsc = New-Btn "Win 11 LTSC 2024" 16 140 160 30
+$DlWin81 = New-Btn "Windows 8.1" 16 174 130 30
 
-$DlServer2025 = New-Btn "Server 2025" 230 38 136 30
-$DlServer2022 = New-Btn "Server 2022" 230 72 136 30
-$DlServer2019 = New-Btn "Server 2019" 230 106 136 30
-$DlServer2016 = New-Btn "Server 2016" 230 140 136 30
-$DlServer2012 = New-Btn "Server 2012" 230 174 136 30
+$DlServer2025 = New-Btn "Win Server 2025" 240 38 166 30
+$DlServer2022 = New-Btn "Win Server 2022" 240 72 166 30
+$DlServer2019 = New-Btn "Win Server 2019" 240 106 166 30
+$DlServer2016 = New-Btn "Win Server 2016" 240 140 166 30
+$DlServer2012 = New-Btn "Win Server 2012" 240 174 166 30
 
 $offVers = @("Office 2024:", "Office 2021:", "Office 2019:", "Office 2016:", "Office 2013:")
 $oy = 38
 for ($i = 0; $i -lt $offVers.Count; $i++) {
-    $dp.Controls.Add((New-Lbl $offVers[$i] 380 ($oy + 5) 8.5 $C_FG_DIM))
+    $dp.Controls.Add((New-Lbl $offVers[$i] 420 ($oy + 5) 8.5 $C_FG_DIM))
     $oy += 34
 }
-$DlOffice2024Installer = New-Btn "Online" 475 38 72 28; $DlOffice2024ISO = New-Btn "ISO" 553 38 68 28
-$DlOffice2021Installer = New-Btn "Online" 475 72 72 28; $DlOffice2021ISO = New-Btn "ISO" 553 72 68 28
-$DlOffice2019Installer = New-Btn "Online" 475 106 72 28; $DlOffice2019ISO = New-Btn "ISO" 553 106 68 28
-$DlOffice2016Installer = New-Btn "Online" 475 140 72 28; $DlOffice2016ISO = New-Btn "ISO" 553 140 68 28
-$DlOffice2013Installer = New-Btn "Online" 475 174 72 28; $DlOffice2013ISO = New-Btn "ISO" 553 174 68 28
+$DlOffice2024Installer = New-Btn "Online" 515 38 70 28; $DlOffice2024ISO = New-Btn "ISO" 591 38 60 28
+$DlOffice2021Installer = New-Btn "Online" 515 72 70 28; $DlOffice2021ISO = New-Btn "ISO" 591 72 60 28
+$DlOffice2019Installer = New-Btn "Online" 515 106 70 28; $DlOffice2019ISO = New-Btn "ISO" 591 106 60 28
+$DlOffice2016Installer = New-Btn "Online" 515 140 70 28; $DlOffice2016ISO = New-Btn "ISO" 591 140 60 28
+$DlOffice2013Installer = New-Btn "Online" 515 174 70 28; $DlOffice2013ISO = New-Btn "ISO" 591 174 60 28
 
-$dp.Controls.Add((New-Sep 16 214 605))
-$rufus = New-Btn ("Rufus  -  " + $strings[24]) 16 228 310 32
-$DlVisio2024 = New-Btn "Visio 2024 ISO" 380 228 115 32
-$DlProject2024 = New-Btn "Project 2024 ISO" 502 228 120 32
+$dp.Controls.Add((New-Sep 16 214 635))
+$rufus = New-Btn ("Rufus  —  " + $strings[24]) 16 228 310 32
+$DlVisio2024 = New-Btn "Visio 2024 ISO" 420 228 115 32
+$DlProject2024 = New-Btn "Project 2024 ISO" 542 228 110 32
 
 @($DlWin10,$DlWin10Ltsc,$DlWin11,$DlWin11Ltsc,$DlWin81,$DlServer2025,$DlServer2022,$DlServer2019,$DlServer2016,$DlServer2012,$DlOffice2024Installer,$DlOffice2024ISO,$DlOffice2021Installer,$DlOffice2021ISO,$DlOffice2019Installer,$DlOffice2019ISO,$DlOffice2016Installer,$DlOffice2016ISO,$DlOffice2013Installer,$DlOffice2013ISO,$rufus,$DlVisio2024,$DlProject2024) | ForEach-Object { $dp.Controls.Add($_) }
 
 $tooltip.SetToolTip($DlWin10, $strings[19].Replace("%v%", "10"))
+$tooltip.SetToolTip($DlWin10Ltsc, $strings[19].Replace("%v%", "10 LTSC 2021"))
 $tooltip.SetToolTip($DlWin11, $strings[19].Replace("%v%", "11"))
+$tooltip.SetToolTip($DlWin11Ltsc, $strings[19].Replace("%v%", "11 LTSC 2024"))
+$tooltip.SetToolTip($DlWin81, $strings[19].Replace("%v%", "8.1"))
+$tooltip.SetToolTip($DlServer2025, $strings[98])
+$tooltip.SetToolTip($DlServer2022, $strings[98])
+$tooltip.SetToolTip($DlServer2019, $strings[98])
+$tooltip.SetToolTip($DlServer2016, $strings[98])
+$tooltip.SetToolTip($DlServer2012, $strings[98])
+$tooltip.SetToolTip($rufus, "Rufus — " + $strings[24])
 $tooltip.SetToolTip($DlOffice2024Installer, $strings[20] + $strings[22])
 $tooltip.SetToolTip($DlOffice2024ISO, $strings[21])
 $tooltip.SetToolTip($DlOffice2021Installer, $strings[20] + $strings[22])
@@ -613,15 +660,18 @@ $fp.Controls.Add((New-Lbl "System" 16 10 10.5 $C_FG))
 $winwifipassman = New-Btn $strings[29] 16 38 260 30
 $tooltip.SetToolTip($winwifipassman, $strings[30])
 $explorerext = New-Btn $strings[31] 284 38 270 30
+$tooltip.SetToolTip($explorerext, $strings[99])
 $winget = New-Btn ($strings[32] + "winget") 16 74 135 30
-$store = New-Btn ($strings[32] + "Microsoft Store") 159 74 180 30
+$tooltip.SetToolTip($winget, $strings[100])
+$store = New-Btn ($strings[32] + "Microsoft Store") 159 74 195 30
 $tooltip.SetToolTip($store, $strings[33])
 $driversbackup = New-Btn $strings[34] 16 110 220 30
 $tooltip.SetToolTip($driversbackup, $strings[35])
 $driversrestore = New-Btn $strings[36] 244 110 180 30
 $tooltip.SetToolTip($driversrestore, $strings[35])
-$edgeuninstall = New-Btn $strings[37] 16 146 220 30
-$delspyfiles = New-Btn $strings[38] 244 146 260 30
+$edgeuninstall = New-Btn $strings[37] 16 146 260 30
+$tooltip.SetToolTip($edgeuninstall, $strings[101])
+$delspyfiles = New-Btn $strings[38] 284 146 260 30
 $tooltip.SetToolTip($delspyfiles, $strings[39])
 
 $fp.Controls.Add((New-Sep 16 186 600))
@@ -720,13 +770,15 @@ $images.Keys | ForEach-Object {
 $clear_office16 = New-Btn $strings[46] 58 38 180 30
 $tooltip.SetToolTip($clear_office16, $strings[47])
 $office_uninstall = New-Btn $strings[48] 246 38 180 30
+$tooltip.SetToolTip($office_uninstall, $strings[102])
 $office16_folder = New-Btn $strings[52] 434 38 180 30
+$tooltip.SetToolTip($office16_folder, $strings[103])
 
 $pp.Controls.Add((New-Sep 16 82 600))
 $pp.Controls.Add((New-Lbl "Windows" 16 92 10.5 $C_FG))
 
 $clear_winkms = New-Btn $strings[49] 58 118 200 30
-$sfc_scannow = New-Btn $strings[50] 266 118 270 30
+$sfc_scannow = New-Btn $strings[50] 266 118 340 30
 $tooltip.SetToolTip($sfc_scannow, "sfc /scannow, DISM /Online /Cleanup-Image /RestoreHealth, chkdsk /b /x")
 
 $pp.Controls.Add((New-Sep 16 164 600))
