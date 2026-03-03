@@ -1086,7 +1086,8 @@ try {
 
 pause
 '@
-    Start-Process powershell -ArgumentList "-NoExit -NoProfile -Command $script"
+    $encodedScript = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+    Start-Process powershell -ArgumentList "-NoExit -NoProfile -EncodedCommand $encodedScript"
 })
 
 @($winwifipassman, $winget, $store, $driversbackup, $driversrestore, $edgeuninstall, $spicetify, $edit_hosts, $otxconnect) | ForEach-Object { $FunctionsTab.Controls.Add($_) }
