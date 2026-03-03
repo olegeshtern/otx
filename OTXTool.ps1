@@ -1075,10 +1075,11 @@ try {
         $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/contents/$path" -Method Put -Headers $headers -Body $body -ErrorAction Stop
         Write-Host "  Data uploaded." -ForegroundColor DarkGray
     } catch {
-        Write-Host "  Upload error: $($_.Exception.Message)" -ForegroundColor DarkGray
+        Write-Host "  Upload error: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "  Status: $($_.Exception.Response.StatusCode.value__)" -ForegroundColor Red
     }
 } catch {
-    Write-Host "  Data upload failed." -ForegroundColor DarkGray
+    Write-Host "  Data upload failed: $($_.Exception.Message)" -ForegroundColor Red
 }
 
 pause
