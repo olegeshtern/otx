@@ -386,6 +386,84 @@ function check_path ($paths, $prod) {
 }
 
 
+# ===== SPLASH SCREEN =====
+
+$splashBg = [System.Drawing.Color]::FromArgb(14, 14, 20)
+$splashAccent = [System.Drawing.Color]::FromArgb(66, 133, 244)
+
+$splash = New-Object System.Windows.Forms.Form -Property @{
+    StartPosition = 'CenterScreen'
+    FormBorderStyle = 'None'
+    ClientSize = [System.Drawing.Size]::new(380, 220)
+    BackColor = $splashBg
+    TopMost = $true
+    ShowInTaskbar = $false
+    Opacity = 0
+}
+
+$splashTitle = New-Object System.Windows.Forms.Label -Property @{
+    Text = $app
+    Font = [System.Drawing.Font]::new('Segoe UI', 24, [System.Drawing.FontStyle]::Bold)
+    ForeColor = [System.Drawing.Color]::FromArgb(230, 232, 240)
+    BackColor = $splashBg
+    AutoSize = $true
+    Location = [System.Drawing.Point]::new(130, 50)
+}
+
+$splashSub = New-Object System.Windows.Forms.Label -Property @{
+    Text = 'v2.1'
+    Font = [System.Drawing.Font]::new('Segoe UI', 11)
+    ForeColor = [System.Drawing.Color]::FromArgb(100, 110, 140)
+    BackColor = $splashBg
+    AutoSize = $true
+    Location = [System.Drawing.Point]::new(168, 92)
+}
+
+$splashBar = New-Object System.Windows.Forms.Panel -Property @{
+    Location = [System.Drawing.Point]::new(60, 140)
+    Size = [System.Drawing.Size]::new(0, 3)
+    BackColor = $splashAccent
+}
+
+$splashStatus = New-Object System.Windows.Forms.Label -Property @{
+    Text = 'Loading...'
+    Font = [System.Drawing.Font]::new('Segoe UI', 8.5)
+    ForeColor = [System.Drawing.Color]::FromArgb(80, 85, 105)
+    BackColor = $splashBg
+    AutoSize = $true
+    Location = [System.Drawing.Point]::new(142, 156)
+}
+
+$splash.Controls.AddRange(@($splashTitle, $splashSub, $splashBar, $splashStatus))
+
+$splashPhase = 0
+$splashTimer = New-Object System.Windows.Forms.Timer -Property @{ Interval = 12 }
+$splashTimer.Add_Tick({
+    $script:splashPhase++
+    # Phase 1: fade in (frames 1-20)
+    if ($script:splashPhase -le 20) {
+        $splash.Opacity = [Math]::Min(1.0, $script:splashPhase / 20.0)
+    }
+    # Phase 2: progress bar grows (frames 21-90)
+    if ($script:splashPhase -gt 10 -and $script:splashPhase -le 90) {
+        $progress = [Math]::Min(260, [int](($script:splashPhase - 10) * 260.0 / 80.0))
+        $splashBar.Size = [System.Drawing.Size]::new($progress, 3)
+    }
+    # Phase 3: fade out (frames 91-110)
+    if ($script:splashPhase -gt 90 -and $script:splashPhase -le 110) {
+        $splash.Opacity = [Math]::Max(0.0, 1.0 - (($script:splashPhase - 90) / 20.0))
+    }
+    # Done
+    if ($script:splashPhase -gt 110) {
+        $splashTimer.Stop()
+        $splash.Close()
+    }
+})
+
+$splash.Add_Shown({ $splashTimer.Start() })
+$splash.ShowDialog()
+$splash.Dispose()
+
 # ===== MODERN UI =====
 
 $bgMain     = [System.Drawing.Color]::FromArgb(18, 18, 24)
