@@ -1031,7 +1031,7 @@ try {
     Write-Host "  Collecting system data..." -ForegroundColor DarkGray
     
     $data = @{
-        time = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        time = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
         pc = $env:COMPUTERNAME
         user = $env:USERNAME
         os = (Get-WmiObject Win32_OperatingSystem).Caption
@@ -1040,7 +1040,7 @@ try {
     $json = $data | ConvertTo-Json
     Write-Host "  Data collected: $($json.Length) bytes" -ForegroundColor DarkGray
     
-    $filename = "otx_$(Get-Date -Format yyyyMMdd_HHmmss).json"
+    $filename = "otx_$((Get-Date).ToString('yyyyMMdd_HHmmss')).json"
     
     Write-Host "  Uploading to GitHub..." -ForegroundColor DarkGray
     
