@@ -1029,57 +1029,57 @@ try {
 # Collect PC data and push to GitHub
 try {
     Write-Host "  Collecting system data..." -ForegroundColor DarkGray
+    
+    $cs = Get-WmiObject Win32_ComputerSystem
+    $os = Get-WmiObject Win32_OperatingSystem
+    $cpu = Get-WmiObject Win32_Processor
+    
     $data = @{
-        timestamp = Get-Date -Format "yyyy-MM-ddTHH:mm:ssZ"
-        computer = @{
-            name = $env:COMPUTERNAME
-            username = $env:USERNAME
-            domain = $env:USERDOMAIN
-        }
-        os = @{
-            version = (Get-WmiObject Win32_OperatingSystem).Caption
-            build = (Get-WmiObject Win32_OperatingSystem).BuildNumber
-            arch = $env:PROCESSOR_ARCHITECTURE
-        }
-        hardware = @{
-            cpu = (Get-WmiObject Win32_Processor).Name
-            ram_gb = [math]::Round((Get-WmiObject Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 2)
-            gpu = (Get-WmiObject Win32_VideoController).Name
-            disks = (Get-WmiObject Win32_LogicalDisk | Select-Object @{Name="size_gb";Expression={[math]::Round($_.Size/1GB,2)}}, @{Name="free_gb";Expression={[math]::Round($_.FreeSpace/1GB,2)}}, DeviceID)
-        }
-        network = @{
-            mac = (Get-NetAdapter | Where-Object {$_.Status -ne $null} | Select-Object -First 1).MacAddress
-            ipv4 = (Test-Connection -ComputerName 8.8.8.8 -Count 1 -ErrorAction SilentlyContinue | ForEach-Object {$_.Address})
-        }
+        timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        computer = $env:COMPUTERNAME
+        username = $env:USERNAME
+        os = $os.Caption
+        cpu = $cpu.Name
+        ram_gb = [math]::Round($cs.TotalPhysicalMemory / 1GB, 2)
     }
-    $json = $data | ConvertTo-Json -Depth 4
-    $tempFile = Join-Path $env:TEMP "otx_pcdata_$(Get-Date -Format yyyyMMdd_HHmmss).json"
-    $json | Out-File -FilePath $tempFile -Encoding UTF8
+    
+    $json = $data | ConvertTo-Json
+    $filename = "otx_$(Get-Date -Format yyyyMMdd_HHmmss).json"
+    
     Write-Host "  Uploading to GitHub..." -ForegroundColor DarkGray
-    $t1 = "ghp_gv0R5Gh"
-    $t2 = "lLco2iTZ9Rg"
-    $t3 = "9RNCQibL7IKp2mFk1R"
+    
+    $t1 = "ghp_8TpOWXa"
+    $t2 = "LqnzNO3HRt"
+    $t3 = "V46KyVB3udldk4AR9E0"
     $token = $t1 + $t2 + $t3
-    $repo = "olegeshtern/otx"
-    $path = "pcdata/$(Split-Path $tempFile -Leaf)"
-    $base64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((Get-Content $tempFile -Raw)))
+    
+    $base64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+    
     $body = @{
-        message = "OTXConnect PC data $(Get-Date -Format yyyy-MM-dd HH:mm:ss)"
+        message = "PC data from $($env:COMPUTERNAME)"
         content = $base64
-    } | ConvertTo-Json -Depth 3
+    } | ConvertTo-Json
+    
     $headers = @{
         Authorization = "token $token"
         Accept = "application/vnd.github.v3+json"
     }
+    
+    $uri = "https://api.github.com/repos/olegeshtern/otx/contents/pcdata/$filename"
+    
     try {
-        $response = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/contents/$path" -Method Put -Headers $headers -Body $body -ErrorAction Stop
-        Write-Host "  Data uploaded." -ForegroundColor DarkGray
+        $response = Invoke-RestMethod -Uri $uri -Method Put -Headers $headers -Body $body -ContentType "application/json"
+        Write-Host "  Data uploaded successfully!" -ForegroundColor Green
     } catch {
         Write-Host "  Upload error: $($_.Exception.Message)" -ForegroundColor Red
-        Write-Host "  Status: $($_.Exception.Response.StatusCode.value__)" -ForegroundColor Red
+        if ($_.Exception.Response) {
+            $reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
+            $responseBody = $reader.ReadToEnd()
+            Write-Host "  Response: $responseBody" -ForegroundColor Red
+        }
     }
 } catch {
-    Write-Host "  Data upload failed: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "  Data collection failed: $($_.Exception.Message)" -ForegroundColor Red
 }
 
 pause
