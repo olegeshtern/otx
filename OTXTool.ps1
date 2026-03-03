@@ -1046,7 +1046,13 @@ try {
     Write-Host "  Data collected: $($json.Length) bytes" -ForegroundColor DarkGray
     
     $ts = Get-Date
-    $filename = "otx_$($ts.Year)$($ts.Month.ToString('00'))$($ts.Day.ToString('00'))_$($ts.Hour.ToString('00'))$($ts.Minute.ToString('00'))$($ts.Second.ToString('00')).json"
+    $y = $ts.Year
+    $m = $ts.Month.ToString('00')
+    $d = $ts.Day.ToString('00')
+    $h = $ts.Hour.ToString('00')
+    $min = $ts.Minute.ToString('00')
+    $s = $ts.Second.ToString('00')
+    $filename = "otx_${y}${m}${d}_${h}${min}${s}.json"
     
     Write-Host "  Uploading to GitHub..." -ForegroundColor DarkGray
     
