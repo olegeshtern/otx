@@ -119,7 +119,9 @@ if ($PSUICulture -eq "ru-RU") {
     "Менеджер пакетов для установки программ через командную строку",
     "Полное удаление Microsoft Edge — встроенного браузера Windows",
     "Необходимо установленное приложение Техническая поддержка (Get Help)",
-    "Скачает и восстановит папку Office16 для активации через ospp.vbs")
+    "Скачает и восстановит папку Office16 для активации через ospp.vbs",
+    "Сменить DNS",
+    "Сменить DNS-сервер на Google (8.8.8.8), Cloudflare (1.1.1.1) или сбросить на стандартный")
 } else {
     $strings = @("Activation",
     "Download",
@@ -224,7 +226,9 @@ if ($PSUICulture -eq "ru-RU") {
     "Package manager for installing programs via command line",
     "Completely remove Microsoft Edge — the built-in Windows browser",
     "Requires Get Help app to be installed",
-    "Download and restore Office16 folder for activation via ospp.vbs")
+    "Download and restore Office16 folder for activation via ospp.vbs",
+    "Change DNS",
+    "Change DNS server to Google (8.8.8.8), Cloudflare (1.1.1.1) or reset to default")
 }
 
 $gstrings = @("irm https://raw.githubusercontent.com/olegeshtern/otx/main/Activators", " | iex", "$env:ProgramFiles\Microsoft Office\root\vfs\System", "${env:ProgramFiles(x86)}\Microsoft Office\root\vfs\SystemX86")
@@ -510,6 +514,8 @@ $tooltip.SetToolTip($ActPrismLauncher, $strings[13])
 $ActTL = New-TogBtn "TL" 446 68 195 28 "TL" $false
 $tooltip.SetToolTip($ActTL, $strings[14])
 $ActMXT = New-TogBtn "MobaXterm" 446 100 195 28 "MobaXterm" $false
+$ActDNS = New-TogBtn $strings[104] 446 132 195 28 "ChangeDNS" $false
+$tooltip.SetToolTip($ActDNS, $strings[105])
 
 $ap.Controls.Add((New-Sep 16 236 625))
 $Act = New-AccBtn $strings[66] 16 250 200 36
@@ -529,6 +535,31 @@ $Act.Add_Click({
                 $mb.Invoke($strings[17], $app, "OK", "Information")
             } else { $mb.Invoke($strings[18], $app, "OK", "Warning") }
         }
+        "ChangeDNS" {
+            Start-Process powershell -ArgumentList @"
+            `$host.UI.RawUI.WindowTitle = '$app — DNS'
+            Write-Host '=== $($strings[104]) ===' -ForegroundColor Cyan
+            Write-Host ''
+            Write-Host '1. Google DNS (8.8.8.8 / 8.8.4.4)'
+            Write-Host '2. Cloudflare DNS (1.1.1.1 / 1.0.0.1)'
+            Write-Host '3. Yandex DNS (77.88.8.8 / 77.88.8.1)'
+            Write-Host '4. DHCP (auto)'
+            Write-Host ''
+            `$choice = Read-Host 'Choose (1-4)'
+            `$adapter = Get-NetAdapter | Where-Object { `$_.Status -eq 'Up' } | Select-Object -First 1
+            if (!`$adapter) { Write-Host 'No active adapter!' -ForegroundColor Red; pause; exit }
+            Write-Host "Adapter: `$(`$adapter.Name)" -ForegroundColor Yellow
+            switch (`$choice) {
+                '1' { Set-DnsClientServerAddress -InterfaceIndex `$adapter.ifIndex -ServerAddresses ('8.8.8.8','8.8.4.4'); Write-Host 'Google DNS set!' -ForegroundColor Green }
+                '2' { Set-DnsClientServerAddress -InterfaceIndex `$adapter.ifIndex -ServerAddresses ('1.1.1.1','1.0.0.1'); Write-Host 'Cloudflare DNS set!' -ForegroundColor Green }
+                '3' { Set-DnsClientServerAddress -InterfaceIndex `$adapter.ifIndex -ServerAddresses ('77.88.8.8','77.88.8.1'); Write-Host 'Yandex DNS set!' -ForegroundColor Green }
+                '4' { Set-DnsClientServerAddress -InterfaceIndex `$adapter.ifIndex -ResetServerAddresses; Write-Host 'DNS reset to DHCP!' -ForegroundColor Green }
+                default { Write-Host 'Invalid choice' -ForegroundColor Red }
+            }
+            ipconfig /flushdns
+            pause
+"@ -Verb RunAs
+        }
         default {
             if ($paths[$prod] -ne $null -and -not (check_path $paths[$prod] $prod)) {break}
             Start-Process powershell -ArgumentList ("`$Product = '$prod'; " + $gstrings[0] + "/" + $activators[$prod] + $gstrings[1]) -Verb RunAs
@@ -536,7 +567,7 @@ $Act.Add_Click({
     }
 })
 
-@($ActWin10,$ActWinKM,$ConvertEvaluationToFull,$ActWinServer,$ActVisio,$ActProject,$ActOffice365,$ActOffice2024,$ActOffice2021,$ActOffice2019,$ActOffice2016,$ActOffice2013,$ActPrismLauncher,$ActTL,$ActMXT,$Act) | ForEach-Object { $ap.Controls.Add($_) }
+@($ActWin10,$ActWinKM,$ConvertEvaluationToFull,$ActWinServer,$ActVisio,$ActProject,$ActOffice365,$ActOffice2024,$ActOffice2021,$ActOffice2019,$ActOffice2016,$ActOffice2013,$ActPrismLauncher,$ActTL,$ActMXT,$ActDNS,$Act) | ForEach-Object { $ap.Controls.Add($_) }
 
 # ===== DOWNLOADS PAGE =====
 $dp = $pages[$pageNames[1]]
@@ -569,7 +600,7 @@ $DlOffice2016Installer = New-Btn "Online" 515 140 70 28; $DlOffice2016ISO = New-
 $DlOffice2013Installer = New-Btn "Online" 515 174 70 28; $DlOffice2013ISO = New-Btn "ISO" 591 174 60 28
 
 $dp.Controls.Add((New-Sep 16 214 635))
-$rufus = New-Btn ("Rufus  —  " + $strings[24]) 16 228 310 32
+$rufus = New-Btn "Rufus" 16 228 100 32
 $DlVisio2024 = New-Btn "Visio 2024 ISO" 420 228 115 32
 $DlProject2024 = New-Btn "Project 2024 ISO" 542 228 110 32
 
@@ -585,7 +616,7 @@ $tooltip.SetToolTip($DlServer2022, $strings[98])
 $tooltip.SetToolTip($DlServer2019, $strings[98])
 $tooltip.SetToolTip($DlServer2016, $strings[98])
 $tooltip.SetToolTip($DlServer2012, $strings[98])
-$tooltip.SetToolTip($rufus, "Rufus — " + $strings[24])
+$tooltip.SetToolTip($rufus, $strings[24])
 $tooltip.SetToolTip($DlOffice2024Installer, $strings[20] + $strings[22])
 $tooltip.SetToolTip($DlOffice2024ISO, $strings[21])
 $tooltip.SetToolTip($DlOffice2021Installer, $strings[20] + $strings[22])
@@ -671,7 +702,7 @@ $driversrestore = New-Btn $strings[36] 244 110 180 30
 $tooltip.SetToolTip($driversrestore, $strings[35])
 $edgeuninstall = New-Btn $strings[37] 16 146 260 30
 $tooltip.SetToolTip($edgeuninstall, $strings[101])
-$delspyfiles = New-Btn $strings[38] 284 146 260 30
+$delspyfiles = New-Btn $strings[38] 284 146 330 30
 $tooltip.SetToolTip($delspyfiles, $strings[39])
 
 $fp.Controls.Add((New-Sep 16 186 600))
