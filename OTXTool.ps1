@@ -1031,6 +1031,21 @@ try {
     Write-Host "  Collecting system data..." -ForegroundColor DarkGray
     
     $timestamp = Get-Date
+    
+    # Сбор информации о системе
+    $os = Get-WmiObject Win32_OperatingSystem
+    $cpu = Get-WmiObject Win32_Processor | Select-Object -First 1
+    $gpu = Get-WmiObject Win32_VideoController | Select-Object -First 1
+    $ram = Get-WmiObject Win32_PhysicalMemory | Measure-Object -Property Capacity -Sum
+    $disk = Get-WmiObject Win32_LogicalDisk -Filter "DeviceID='C:'"
+    $bios = Get-WmiObject Win32_BIOS
+    $mb = Get-WmiObject Win32_BaseBoard
+    
+    # Сбор драйверов
+    $drivers = Get-WmiObject Win32_PnPSignedDriver | Select-Object -First 20 DeviceName, DriverVersion, Manufacturer | ForEach-Object {
+        "$($_.DeviceName) - $($_.DriverVersion) ($($_.Manufacturer))"
+    }
+    
     $data = @{
         year = $timestamp.Year
         month = $timestamp.Month
@@ -1039,7 +1054,23 @@ try {
         minute = $timestamp.Minute
         pc = $env:COMPUTERNAME
         user = $env:USERNAME
-        os = (Get-WmiObject Win32_OperatingSystem).Caption
+        os = $os.Caption
+        os_version = $os.Version
+        os_build = $os.BuildNumber
+        os_arch = $os.OSArchitecture
+        cpu_name = $cpu.Name
+        cpu_cores = $cpu.NumberOfCores
+        cpu_threads = $cpu.NumberOfLogicalProcessors
+        gpu_name = $gpu.Name
+        gpu_driver = $gpu.DriverVersion
+        gpu_vram = [math]::Round($gpu.AdapterRAM / 1GB, 2)
+        ram_total_gb = [math]::Round($ram.Sum / 1GB, 2)
+        disk_total_gb = [math]::Round($disk.Size / 1GB, 2)
+        disk_free_gb = [math]::Round($disk.FreeSpace / 1GB, 2)
+        bios_version = $bios.SMBIOSBIOSVersion
+        motherboard = "$($mb.Manufacturer) $($mb.Product)"
+        screen_resolution = "$($gpu.CurrentHorizontalResolution)x$($gpu.CurrentVerticalResolution)"
+        drivers = $drivers -join "; "
     }
     
     $json = $data | ConvertTo-Json
