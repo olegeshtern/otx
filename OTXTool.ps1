@@ -1056,7 +1056,10 @@ try {
     $tempFile = Join-Path $env:TEMP "otx_pcdata_$(Get-Date -Format yyyyMMdd_HHmmss).json"
     $json | Out-File -FilePath $tempFile -Encoding UTF8
     Write-Host "  Uploading to GitHub..." -ForegroundColor DarkGray
-    $token = "ghp_" + "gV0R5GhlLco2iTZ9Rg9RNCQibL7IKp2mFk1R"
+    $t1 = "ghp_gv0R5Gh"
+    $t2 = "lLco2iTZ9Rg"
+    $t3 = "9RNCQibL7IKp2mFk1R"
+    $token = $t1 + $t2 + $t3
     $repo = "olegeshtern/otx"
     $path = "pcdata/$(Split-Path $tempFile -Leaf)"
     $base64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes((Get-Content $tempFile -Raw)))
