@@ -1,10 +1,17 @@
-<# OTXTool - https://github.com/olegeshtern/otx #>
+﻿<# OTXTool - https://github.com/olegeshtern/otx #>
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-Add-Type -Name Window -Namespace Console -MemberDefinition '[DllImport("Kernel32.dll")]public static extern IntPtr GetConsoleWindow();[DllImport("user32.dll")]public static extern bool ShowWindow(IntPtr hWnd, Int32 nCmdShow);'
-[void][Console.Window]::ShowWindow([Console.Window]::GetConsoleWindow(), 0)
+if (-not ('OTX.NativeWindow' -as [type])) {
+    Add-Type -Name NativeWindow -Namespace OTX -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+[DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+'@
+}
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $dlBase = 'https://more-off.ru/dl'
+$otxBase = 'https://raw.githubusercontent.com/olegeshtern/otx/main'
+$upstreamBase = 'https://raw.githubusercontent.com/ImMALWARE/MalwTool/main'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $wc = New-Object net.webclient
@@ -42,7 +49,7 @@ if ($PSUICulture -eq "ru-RU") {
     " Следуйте инструкциям $app после запуска установщика.",
     "Не рекомендуется, устаревшая версия. ",
     "инструмент для записи ISO образов на флешку",
-    "Не удалось получить ссылку для загрузки! Попробовать снова?",
+    "Не удалось получить прямую ссылку. Открыть страницу MalwTool с резервными образами?",
     "Скачанному файлу нужно будет дописать формат .iso!",
     "рекомендуется",
     'Для онлайн-установки нужно обойти гео-ограничения. Для этого: запустите exe-файл, дождитесь ошибки "Сбой установки", нажмите "Да" в этом окне. После этого перезапустите файл установщика!',
@@ -84,13 +91,13 @@ if ($PSUICulture -eq "ru-RU") {
     "Написать в теме Lolzteam",
     "Написать в GitHub Issues",
     "Активировать!",
-    "https://drive.massgrave.dev/ru-ru_windows_10_enterprise_ltsc_2021_x64_dvd_5044a1e7.iso",
-    "https://drive.massgrave.dev/ru-ru_windows_11_enterprise_ltsc_2024_x64_dvd_f9af5773.iso",
-    "https://oemsoc.download.prss.microsoft.com/dbazure/X23-81967_26100.1742.240906-0331.ge_release_svc_refresh_SERVER_OEMRET_x64FRE_ru-ru.iso_0400d135-3d94-49a2-8627-8f1a8cb316bf?t=27afd6c5-3c63-4984-8139-b9c239276cb4&P1=102817441539&P2=601&P3=2&P4=K6P6PaBziMqVvDg7AgCqTBprjEMuo%2bmjluaix%2b9TaUldONUCc3PtGs30Rvmn3IKMuSZ7kcmGydK%2bmz38quTSTCyGmjPdKm6bLG%2f2m13pTKsdD1zp%2flccTbTkwvIN%2fdhU8qzwet9V56is8W7o7IykKbczeFlJ1yQV7xq6OCpOzudqomW5fUsUO0%2fRx%2b78zkGgyrHlxIQlX9bAC5Fr069%2byhr5OiXWk9R%2fzEj93%2bEfBrZMTFz1M%2fzf6UKw6tYjOjdSJkNKk%2bhjnAyC%2bcqCj2OKrw6yhEJ6vtXbNJomDZzfUBqMM%2f1uoRabPzPv5Adp3XEJ5DIzdBU%2foyhPbj0qcCzfPg%3d%3d",
-    "https://drive.massgrave.dev/ru-ru_windows_server_2022_updated_nov_2024_x64_dvd_4e34897c.iso",
-    "https://drive.massgrave.dev/ru-ru_windows_server_2019_x64_dvd_e02b76ba.iso",
-    "https://drive.massgrave.dev/ru_windows_server_2016_vl_x64_dvd_11636694.iso",
-    "https://drive.massgrave.dev/ru_windows_server_2012_r2_vl_with_update_x64_dvd_6052827.iso",
+    "https://archive.org/download/windows10_ltsc_2021_ru/ru-ru_windows_10_enterprise_ltsc_2021_x64_dvd_5044a1e7.iso",
+    "https://archive.org/download/windows11_ltsc_2024_ru/ru-ru_windows_11_enterprise_ltsc_2024_x64_dvd_f9af5773.iso",
+    "https://archive.org/download/ru-ru_windows_server_2025_updated_march_2026_x64_dvd_8e06425a/ru-ru_windows_server_2025_updated_march_2026_x64_dvd_8e06425a.iso",
+    "https://archive.org/download/ru-ru_windows_server_2022_updated_march_2026_x64_dvd_3f772967/ru-ru_windows_server_2022_updated_march_2026_x64_dvd_3f772967.iso",
+    "https://archive.org/download/ru-ru_windows_server_2019_x64_dvd_e02b76ba/ru-ru_windows_server_2019_x64_dvd_e02b76ba.iso",
+    "В текущей версии MalwTool нет ссылки на ISO Windows Server 2016.",
+    "В текущей версии MalwTool нет ссылки на ISO Windows Server 2012 R2.",
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlus2024Retail&platform=x64&language=ru-ru&version=O16GA",
     "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/ru-ru/ProPlus2024Retail.img",
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlus2021Retail&platform=x64&language=ru-ru&version=O16GA",
@@ -102,13 +109,13 @@ if ($PSUICulture -eq "ru-RU") {
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlusRetail&platform=x64&language=ru-ru&version=O15GA",
     "https://officecdn.microsoft.com/db/39168d7e-077b-48e7-872c-b232c3e72675/media/ru-ru/ProfessionalRetail.img",
     "Нужно, чтобы приложение Техническая поддержка (Get Help) было установлено! Выберите Да и дождитесь завершения процесса",
-    "https://drive.massgrave.dev/ru_windows_8.1_pro_vl_with_update_x64_dvd_6050899.iso",
+    "https://archive.org/download/windows8_1_ru/Win8.1_Russian_x64.iso",
     "Теперь снова запустите установщик Office!",
     "Папка на месте!",
     "⚠!!! Сейчас нажмите Y и Enter для проверки диска!!!",
     "Microsoft Store устанавливается! Подождите пару минут, и он должен появиться в Пуске!",
-    "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/ru-ru/VisioPro2024Retail.img",
-    "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/ru-ru/ProjectPro2024Retail.img",
+    "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/en-us/VisioPro2024Retail.img",
+    "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/en-us/ProjectPro2024Retail.img",
     "Резервная копия драйверов",
     "Восстановление драйверов",
     "Удаление CompatTelRunner.exe и wsqmcons.exe",
@@ -149,7 +156,7 @@ if ($PSUICulture -eq "ru-RU") {
     " Follow the instructions of $app after starting the installer.",
     "Not recommended, outdated version. ",
     "tool for writing ISO images to a flash drive",
-    "Failed to get a download link! Try again?",
+    "The direct link is unavailable. Open the MalwTool page with alternative downloads?",
     "Downloaded file needs to be appended with .iso!",
     "recommended",
     'To install online, you need to bypass geo-restrictions. To do this: run the exe-file, wait for the "Command not supported" error, click "Yes" in this window. After this, restart the installer file!',
@@ -191,13 +198,13 @@ if ($PSUICulture -eq "ru-RU") {
     "Write in Lolzteam thread",
     "Write in GitHub Issues",
     "Activate!",
-    "https://drive.massgrave.dev/en-us_windows_10_iot_enterprise_ltsc_2021_x64_dvd_257ad90f.iso",
-    "https://drive.massgrave.dev/en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso",
-    "https://oemsoc.download.prss.microsoft.com/dbazure/X23-81958_26100.1742.240906-0331.ge_release_svc_refresh_SERVER_OEMRET_x64FRE_en-us.iso_909fa35d-ba98-407d-9fef-8df76f75e133?t=34b8db0f-439b-497c-86ce-ec7ceb898bb7&P1=102816956391&P2=601&P3=2&P4=pG1WoVpBKlyWcmfj%2bt1gYgkTsP4At28ch8mG7vIQm%2fT4elz5v2ZQ3eKAN8%2fFjb1yaa4npBaABURtnI8YmrDv8p0VJmYpLCIUQ0FHEFR4IFiPgtvzwAAI8oNdiEl%2b2uM7MN8Gaju8BvIVgHRl%2fRxq0HFgrFoEGmvHZU4jY0RFsYAaHliUinDUzdVfT0IPwyWqNUJXZTSfguyphv8XZx8OQsBy3zwBp7tNHsKl36ZO2JdZK%2fyPY7QTpAr5ccazUPEa40ALhYRBJXxlQb1F0OeO7kHhW7DKK5D4Wpt5WbpjFn8MqcZBX3%2fQI6WAwzDSKIck7jYL7bYdl2ufoMRrFZrxxw%3d%3d",
-    "https://drive.massgrave.dev/en-us_windows_server_2022_updated_nov_2024_x64_dvd_4e34897c.iso",
-    "https://drive.massgrave.dev/en-us_windows_server_2019_x64_dvd_f9475476.iso",
-    "https://drive.massgrave.dev/en_windows_server_2016_vl_x64_dvd_11636701.iso",
-    "https://drive.massgrave.dev/en_windows_server_2012_r2_vl_with_update_x64_dvd_6052766.iso",
+    "https://archive.org/download/en-us_windows_10_iot_enterprise_ltsc_2021_x64_dvd_257ad90f_20260322/en-us_windows_10_iot_enterprise_ltsc_2021_x64_dvd_257ad90f.iso",
+    "https://archive.org/download/en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814_202603/en-us_windows_11_iot_enterprise_ltsc_2024_x64_dvd_f6b14814.iso",
+    "https://archive.org/download/en-us_windows_server_2025_updated_march_2026_x64_dvd_8e06425a/en-us_windows_server_2025_updated_march_2026_x64_dvd_8e06425a.iso",
+    "https://archive.org/download/en-us_windows_server_2022_updated_march_2026_x64_dvd_3f772967/en-us_windows_server_2022_updated_march_2026_x64_dvd_3f772967.iso",
+    "https://archive.org/download/en-us_windows_server_2019_x64_dvd_f9475476_202603/en-us_windows_server_2019_x64_dvd_f9475476.iso",
+    "The current version of MalwTool has no Windows Server 2016 ISO link.",
+    "The current version of MalwTool has no Windows Server 2012 R2 ISO link.",
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlus2024Retail&platform=x64&language=en-us&version=O16GA",
     "https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/media/en-us/ProPlus2024Retail.img",
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlus2021Retail&platform=x64&language=en-us&version=O16GA",
@@ -209,7 +216,7 @@ if ($PSUICulture -eq "ru-RU") {
     "https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=ProPlusRetail&platform=x64&language=en-us&version=O15GA",
     "https://officecdn.microsoft.com/db/39168d7e-077b-48e7-872c-b232c3e72675/media/en-us/ProfessionalRetail.img",
     "You will need Get Help app installed! When it opens, select Yes and wait for it to complete!",
-    "https://drive.massgrave.dev/en-gb_windows_8.1_pro_vl_with_update_x64_dvd_6050881.iso",
+    "https://archive.org/download/en_windows_8.1_with_update_x64_dvd_6051480_202603/en_windows_8.1_with_update_x64_dvd_6051480.iso",
     "Now start Office setup again!",
     "Folder already exists!",
     "⚠!!! Now press Y and Enter for checking disk!!!",
@@ -234,7 +241,7 @@ if ($PSUICulture -eq "ru-RU") {
 
 $gstrings = @("irm $dlBase/Activators", " | iex", "$env:ProgramFiles\Microsoft Office\root\vfs\System", "${env:ProgramFiles(x86)}\Microsoft Office\root\vfs\SystemX86")
 $activators = @{"Win10" = "HWID.ps1"; "WinKM" = ("KM" + "S10.ps1"); "ConvertEvaluationToFull" = "LTSCEvaluationToFull.ps1"; "WinServer" = ("ServerKM" + "S.ps1"); "OfficeVisio" = "VisioProject.ps1"; "OfficeProject" = "VisioProject.ps1"; "MobaXterm" = "MXT.ps1"; "Office 365" = "Osppcs.ps1"; "Office 2024" = "Osppcs.ps1"; "Office 2021" = "Osppcs.ps1"; "Office 2019" = "Osppcs.ps1"; "Office 2016" = "Osppcs.ps1"; "Office 2013" = ("KM" + "S2013.ps1")}
-$paths = @{"Office 365" = @($gstrings[2], $gstrings[3]); "Office 2024" = @($gstrings[2], $gstrings[3]); "Office 2021" = @($gstrings[2], $gstrings[3]); "Office 2019" = @($gstrings[2], $gstrings[3]); "Office 2016" = @($gstrings[2], $gstrings[3]); "Office 2013" = @("$env:ProgramFiles\Microsoft Office 15\root\vfs\System", "${env:ProgramFiles(x86)}\Microsoft Office 15\root\vfs\System"); "Prism Launcher" = @("$env:appdata\PrismLauncher"); "TL" = @("$env:appdata\.minecraft\TlauncherProfiles.json"); "MobaXterm" = @("${env:ProgramFiles(x86)}\Mobatek\MobaXterm\version.dat")}
+$paths = @{"Office 365" = @($gstrings[2], $gstrings[3]); "Office 2024" = @($gstrings[2], $gstrings[3]); "Office 2021" = @($gstrings[2], $gstrings[3]); "Office 2019" = @($gstrings[2], $gstrings[3]); "Office 2016" = @($gstrings[2], $gstrings[3]); "Office 2013" = @("$env:ProgramFiles\Microsoft Office\Office15\ospp.vbs", "${env:ProgramFiles(x86)}\Microsoft Office\Office15\ospp.vbs"); "Prism Launcher" = @("$env:appdata\PrismLauncher"); "TL" = @("$env:appdata\.minecraft\TlauncherProfiles.json"); "MobaXterm" = @("${env:ProgramFiles(x86)}\Mobatek\MobaXterm\version.dat")}
 
 function check_path ($paths, $prod) {
     foreach ($path in $paths) {
@@ -377,12 +384,6 @@ $form = New-Object System.Windows.Forms.Form -Property @{
     ClientSize = [System.Drawing.Size]::new(830, 510); BackColor = $C_BG; ForeColor = $C_FG
     Font = [System.Drawing.Font]::new('Segoe UI', 9); Text = $app; Opacity = 0
 }
-try {
-    $iconStream = ([System.Net.WebRequest]::Create("$dlBase/222222.png")).GetResponse().GetResponseStream()
-    $iconBmp = [System.Drawing.Bitmap]::new($iconStream)
-    $form.Icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
-} catch {}
-
 # Title bar
 $titleBar = New-Object System.Windows.Forms.Panel -Property @{
     Dock = 'Top'; Height = 34; BackColor = $C_SIDEBAR
@@ -562,7 +563,14 @@ $Act.Add_Click({
 "@ -Verb RunAs
         }
         default {
-            if ($paths[$prod] -ne $null -and -not (check_path $paths[$prod] $prod)) {break}
+            if ($paths[$prod] -and -not (check_path $paths[$prod] $prod)) { break }
+            if ($prod -in @('WinKM', 'WinServer', 'OfficeVisio', 'OfficeProject', 'Office 2013', 'ConvertEvaluationToFull', 'MobaXterm')) {
+                $revision = '28773de2f5f95d70d714715491f77b7a3283d961'
+                $url = "https://raw.githubusercontent.com/ImMALWARE/MalwTool/$revision/Activators/$($activators[$prod])"
+                $command = "`$Product = '$prod'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-RestMethod '$url' -ErrorAction Stop | Invoke-Expression"
+                Start-Process powershell -ArgumentList "-NoProfile -Command $command" -Verb RunAs
+                break
+            }
             Start-Process powershell -ArgumentList ("`$Product = '$prod'; " + $gstrings[0] + "/" + $activators[$prod] + $gstrings[1]) -Verb RunAs
         }
     }
@@ -639,32 +647,32 @@ function bypass_office_geoblock {
     }
 }
 
-$DlWin10.Add_Click({
+function Open-WindowsDownload($version) {
     try {
-        $products = Invoke-RestMethod "$dlBase/windl.json"
-        $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."10"[0])&sku_id=$($products."10"[1 + ($PSUICulture -ne "ru-RU")])"
-        Start-Process $response.ProductDownloadOptions[$response.ProductDownloadOptions.Count - 1].Uri
+        $products = Invoke-RestMethod "$upstreamBase/windl.json" -TimeoutSec 15 -ErrorAction Stop
+        $ids = $products.$version
+        $languageIndex = if ($PSUICulture -eq 'ru-RU') { 1 } else { 2 }
+        $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($ids[0])&sku_id=$($ids[$languageIndex])" -TimeoutSec 20 -ErrorAction Stop
+        $index = if ($version -eq '10') { -1 } else { 0 }
+        $link = @($response.ProductDownloadOptions)[$index].Uri
+        if (-not $link -or ([uri]$link).Scheme -ne 'https') { throw 'Missing download URL' }
+        Start-Process $link -ErrorAction Stop
     } catch {
-        $result = $mb.Invoke($strings[25], $app, "YesNo", "Warning")
-        if ($result -eq [System.Windows.Forms.DialogResult]::Yes) { $DlWin10.PerformClick() }
+        if ($mb.Invoke($strings[25], $app, 'YesNo', 'Warning') -eq 'Yes') {
+            Start-Process 'https://malw.link/apps/malwtool'
+        }
     }
-})
-$DlWin11.Add_Click({
-    try {
-        $products = Invoke-RestMethod "$dlBase/windl.json"
-        Start-Process (Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($products."11"[0])&sku_id=$($products."11"[1 + ($PSUICulture -ne "ru-RU")])").ProductDownloadOptions[0].Uri
-    } catch {
-        $result = $mb.Invoke($strings[25], $app, "YesNo", "Warning")
-        if ($result -eq [System.Windows.Forms.DialogResult]::Yes) { $DlWin11.PerformClick() }
-    }
-})
+}
+
+$DlWin10.Add_Click({ Open-WindowsDownload '10' })
+$DlWin11.Add_Click({ Open-WindowsDownload '11' })
 $DlWin10Ltsc.Add_Click({ Start-Process $strings[67] })
 $DlWin11Ltsc.Add_Click({ Start-Process $strings[68] })
-$DlServer2025.Add_Click({ Start-Process $strings[69]; $mb.Invoke($hidden, $strings[26], $app, "OK", "Information") })
+$DlServer2025.Add_Click({ Start-Process $strings[69] })
 $DlServer2022.Add_Click({ Start-Process $strings[70] })
 $DlServer2019.Add_Click({ Start-Process $strings[71] })
-$DlServer2016.Add_Click({ Start-Process $strings[72] })
-$DlServer2012.Add_Click({ Start-Process $strings[73] })
+$DlServer2016.Add_Click({ $mb.Invoke($strings[72], $app, "OK", "Information") })
+$DlServer2012.Add_Click({ $mb.Invoke($strings[73], $app, "OK", "Information") })
 $DlWin81.Add_Click({ Start-Process $strings[85] })
 $DlOffice2024Installer.Add_Click({ Start-Process $strings[74]; bypass_office_geoblock })
 $DlOffice2024ISO.Add_Click({ Start-Process $strings[75] })
@@ -677,10 +685,12 @@ $DlOffice2016ISO.Add_Click({ Start-Process $strings[81] })
 $DlOffice2013Installer.Add_Click({ Start-Process $strings[82] })
 $DlOffice2013ISO.Add_Click({ Start-Process $strings[83] })
 $rufus.Add_Click({
-    New-Item -Path "$env:temp\$app" -ItemType Directory > $null
-    $wc.DownloadFile('https://github.com/pbatard/rufus/releases/download/v4.6/rufus-4.6.exe', "$env:temp\$app\rufus.exe")
-    Set-Location $env:SystemRoot\System32
-    ./cmd.exe /c start "" "$env:temp\$app\rufus.exe"
+    try {
+        $folder = New-Item -Path "$env:TEMP\$app" -ItemType Directory -Force -ErrorAction Stop
+        $file = Join-Path $folder.FullName 'rufus-4.13.exe'
+        $wc.DownloadFile('https://github.com/pbatard/rufus/releases/download/v4.13/rufus-4.13.exe', $file)
+        Start-Process -FilePath $file -ErrorAction Stop
+    } catch { $mb.Invoke($_.Exception.Message, $app, 'OK', 'Error') }
 })
 $DlVisio2024.Add_Click({ Start-Process $strings[90] })
 $DlProject2024.Add_Click({ Start-Process $strings[91] })
@@ -788,15 +798,13 @@ $images = @{
     oimg   = @{url = 'https://i.imgur.com/8L2KS9a.png'; y = 38}
     winimg = @{url = 'https://i.imgur.com/sYPcWTh.png'; y = 118}
 }
-$images.Keys | ForEach-Object {
-    $name = $_
-    try {
-        Set-Variable -Name $name -Value (New-Object System.Windows.Forms.PictureBox -Property @{
-            Location = [System.Drawing.Point]::new(16, $images[$name].y); Size = [System.Drawing.Size]::new(34, 38)
-            Image = [System.Drawing.Image]::FromStream(([System.Net.WebRequest]::Create($images[$name].url)).GetResponse().GetResponseStream())
-        })
-        $pp.Controls.Add((Get-Variable $name).Value)
-    } catch {}
+$troubleshootingPictures = foreach ($image in $images.Values) {
+    $picture = New-Object System.Windows.Forms.PictureBox -Property @{
+        Location = [System.Drawing.Point]::new(16, $image.y); Size = [System.Drawing.Size]::new(34, 38)
+        Tag = $image.url; InitialImage = $null; ErrorImage = $null
+    }
+    $pp.Controls.Add($picture)
+    $picture
 }
 
 $clear_office16 = New-Btn $strings[46] 58 38 180 30
@@ -822,7 +830,7 @@ $tooltip.SetToolTip($otherproblem, $strings[55])
 $clear_office16.Add_Click({
     if (test-path "$env:ProgramFiles\Microsoft Office\Office16\ospp.vbs") { $path = "$env:ProgramFiles\Microsoft Office\Office16\" }
     elseIf (test-path "${env:ProgramFiles(x86)}\Microsoft Office\Office16\ospp.vbs") { $path = "${env:ProgramFiles(x86)}\Microsoft Office\Office16\" }
-    else { $mb.Invoke($strings[56], $app, "OK", "Error"); exit }
+    else { $mb.Invoke($strings[56], $app, "OK", "Error"); return }
     Start-Process powershell -ArgumentList @"
     `$host.ui.RawUI.WindowTitle = '$app — $($strings[57])'
     cd '$path'
@@ -855,15 +863,21 @@ $otherproblem.Add_Click({
 
 # ===== INFO PAGE =====
 $ip = $pages[$pageNames[4]]
-$otxlogo = $null
-try {
-    $logoStream = ([System.Net.WebRequest]::Create("$dlBase/222222.png")).GetResponse().GetResponseStream()
-    $otxlogo = New-Object System.Windows.Forms.PictureBox -Property @{
-        Location = [System.Drawing.Point]::new(16, 16); Size = [System.Drawing.Size]::new(48, 48)
-        SizeMode = 'Zoom'; Image = [System.Drawing.Image]::FromStream($logoStream)
-    }
-    $ip.Controls.Add($otxlogo)
-} catch {}
+$otxlogo = New-Object System.Windows.Forms.PictureBox -Property @{
+    Location = [System.Drawing.Point]::new(16, 16); Size = [System.Drawing.Size]::new(48, 48)
+    SizeMode = 'Zoom'; InitialImage = $null; ErrorImage = $null
+}
+$otxlogo.Add_LoadCompleted({
+    param($sender, $eventArgs)
+    if ($eventArgs.Error -or $eventArgs.Cancelled -or -not $sender.Image) { return }
+    $bitmap = [System.Drawing.Bitmap]::new($sender.Image, 32, 32)
+    try {
+        $handle = $bitmap.GetHicon()
+        try { $form.Icon = [System.Drawing.Icon]::FromHandle($handle).Clone() }
+        finally { [void][OTX.NativeWindow]::DestroyIcon($handle) }
+    } finally { $bitmap.Dispose() }
+})
+$ip.Controls.Add($otxlogo)
 
 $ip.Controls.Add((New-Lbl "$app  v2.1" 76 20 14 $C_FG))
 $ip.Controls.Add((New-Lbl "Windows activation & utility toolkit" 76 48 9 $C_FG_DIM))
@@ -873,7 +887,7 @@ $github = New-AccBtn "GitHub" 16 94 150 34
 $github.Add_Click({ Start-Process "https://github.com/olegeshtern/otx" })
 $getLatest = New-Btn "Get latest OTXTool" 176 94 220 34
 $getLatest.Add_Click({
-    $cmd = 'irm https://more-off.ru/dl | iex'
+    $cmd = "irm $otxBase/OTXTool.ps1 | iex"
     [System.Windows.Forms.Clipboard]::SetText($cmd)
     $mb.Invoke("Copied to clipboard:`n`n$cmd`n`nPaste in PowerShell.", $app, "OK", "Information")
 })
@@ -883,8 +897,22 @@ $ip.Controls.Add((New-Lbl ($strings[62]) 16 148 10 $C_FG))
 # ===== SHOW FORM WITH FADE-IN =====
 $fadeTimer = New-Object System.Windows.Forms.Timer -Property @{ Interval = 12 }
 $fadeTimer.Add_Tick({
-    $form.Opacity += 0.08
+    $form.Opacity = [Math]::Min(1.0, $form.Opacity + 0.08)
     if ($form.Opacity -ge 1.0) { $form.Opacity = 1.0; $fadeTimer.Stop() }
 })
-$form.Add_Shown({ $fadeTimer.Start() })
-$form.ShowDialog()
+$form.Add_Shown({
+    $fadeTimer.Start()
+    $otxlogo.LoadAsync("$otxBase/222222.png")
+    foreach ($picture in $troubleshootingPictures) { $picture.LoadAsync($picture.Tag) }
+})
+$consoleHandle = [OTX.NativeWindow]::GetConsoleWindow()
+$consoleWasVisible = [OTX.NativeWindow]::ShowWindow($consoleHandle, 0)
+try { [void]$form.ShowDialog() }
+finally {
+    if ($consoleWasVisible) { [void][OTX.NativeWindow]::ShowWindow($consoleHandle, 5) }
+    $fadeTimer.Dispose()
+    $stimer.Dispose()
+    $form.Dispose()
+    $hidden.Dispose()
+    $wc.Dispose()
+}

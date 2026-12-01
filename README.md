@@ -12,18 +12,16 @@ irm https://raw.githubusercontent.com/olegeshtern/otx/main/OTXTool.ps1 | iex
 
 ## Features
 
-- Windows 10/11 activation (HWID)
+- Windows 10/11 activation (KMS)
 - Windows Server activation
-- Office 365/2024/2021/2019/2016/2013 activation
+- Office 2013, Visio and Project activation
 - Windows & Office ISO downloads
 - Driver backup & restore
 - Microsoft Edge removal
 - Spicetify installation
 - And more
 
-## Website
-
-[more-off.ru](https://more-off.ru)
+The legacy HWID and Office 2016–365 activation buttons still depend on the original OTX download host, which was unreachable during verification. MalwTool no longer publishes Windows Server 2012 R2 or 2016 ISO links.
 
 ## Contact
 
