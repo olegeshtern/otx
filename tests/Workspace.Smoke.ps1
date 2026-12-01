@@ -36,8 +36,8 @@ $fixture = {
     }
     function Check-Labels($element) {
         if ($element -is [Windows.Controls.TextBlock] -and $element.IsVisible -and $element.ActualWidth -gt 0) {
-            $allocated = $element.ActualHeight
-            $element.Measure([Windows.Size]::new($element.ActualWidth,[double]::PositiveInfinity))
+            $allocated = $element.ActualHeight + $element.Margin.Top + $element.Margin.Bottom
+            $element.Measure([Windows.Size]::new(($element.ActualWidth + $element.Margin.Left + $element.Margin.Right),[double]::PositiveInfinity))
             Assert ($allocated + 2 -ge $element.DesiredSize.Height) "Clipped label: $($element.Text)"
         }
         for ($c=0; $c -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($element); $c++) {
