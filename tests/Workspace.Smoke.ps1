@@ -49,7 +49,9 @@ $fixture = {
     try {
         Pump
         $opened = $clock.ElapsedMilliseconds
+        Write-Host "Window opened in ${opened}ms"
         Assert ($state.Pages.Count -eq 5) 'Page count'
+        Assert ($opened -lt 20000) "Window startup took ${opened}ms"
         Assert ($state.Choices.Count -eq 16) 'Product count'
         Assert ($actions.Count -eq 41) 'Handler count'
         foreach ($id in $actions.Keys) { Assert ($state.Commands.ContainsKey($id)) "Unbound handler: $id" }
@@ -66,12 +68,21 @@ $fixture = {
             }
         }
         $layoutTime = $layoutClock.ElapsedMilliseconds
+        Write-Host "Layout checked in ${layoutTime}ms"
+        foreach ($scale in 1.25,1.5,2.0) {
+            $ui.Shell.LayoutTransform = [Windows.Media.ScaleTransform]::new($scale,$scale)
+            $window.Width = 810; Click $state.Nav[2]; $window.UpdateLayout(); Pump
+            Check-Labels $ui.PageHost
+        }
+        $ui.Shell.LayoutTransform = [Windows.Media.Transform]::Identity
         $window.Width = 1000; $window.Height = 700; Click $state.Nav[0]
+        Write-Host "Scale checks completed"
         foreach ($mode in 'Dark','Light') {
             Set-Theme $mode; Set-Backdrop; Pump
             Assert ($window.Resources['Ink'].Color -ne $window.Resources['Ground'].Color) 'Invisible text'
             Save-Screen $mode
         }
+        Write-Host "Saved theme previews"
         Click $ui.Theme
         Assert ($state.Theme -eq 'Dark') 'Theme button'
         Click $state.Commands.otherproblem
@@ -79,6 +90,7 @@ $fixture = {
         Click $ui.Maximize; Pump; Assert ($window.WindowState -eq 'Maximized') 'Maximize'
         Click $ui.Maximize; Pump; Assert ($window.WindowState -eq 'Normal') 'Restore'
         # The unavailable ISO handler is a real, side-effect-free operation.
+        Write-Host "Testing worker notifications"
         Click $state.Commands.DlServer2012; Wait-JobUi
         Assert ($ui.NoticeText.Text -eq $strings[73]) "Real notice: $($ui.NoticeText.Text)"
         Click $ui.Dismiss
@@ -87,6 +99,7 @@ $fixture = {
         foreach ($id in @($actions.Keys)) {
             $actions[$id] = [scriptblock]::Create(('$probe.Enqueue("{0}")' -f $id))
         }
+        Write-Host "Testing command dispatch"
         foreach ($id in $actions.Keys) {
             Click $state.Commands[$id]; Wait-JobUi
             $received = ''; Assert ($context.probe.TryDequeue([ref]$received) -and $received -eq $id) "Command $id / $($ui.NoticeText.Text)"

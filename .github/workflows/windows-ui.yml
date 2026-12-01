@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Exercise WPF workspace
+        timeout-minutes: 3
         shell: powershell
         run: ./tests/Workspace.Smoke.ps1 -Culture ${{ matrix.culture }} -OutputPath $env:RUNNER_TEMP
       - uses: actions/upload-artifact@v4

@@ -4,11 +4,13 @@ Windows utility for activation, driver management, Office installation and more.
 
 ## Usage
 
-Run in PowerShell:
+Run in Windows PowerShell 5.1 or PowerShell 7 on a Windows desktop:
 
 ```powershell
 irm https://raw.githubusercontent.com/olegeshtern/otx/main/OTXTool.ps1 | iex
 ```
+
+The WPF interface follows the Windows colour preference on first launch. The title-bar theme switch remembers your choice. Navigation collapses to icons when the window narrows. Windows 11 can supply the frosted backdrop, and older desktops use a tinted surface.
 
 ## Features
 

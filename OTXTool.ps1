@@ -1,9 +1,8 @@
 ﻿<# OTXTool - https://github.com/olegeshtern/otx #>
 & {
 $ErrorActionPreference = 'Stop'
-if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
-    throw 'OTXTool requires an STA thread. Open Windows PowerShell with powershell.exe -STA.'
-}
+$workspace = {
+$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 if (-not ('OTX.GlassWindow' -as [type])) {
     Add-Type -Namespace OTX -Name GlassWindow -MemberDefinition @'
@@ -716,7 +715,11 @@ function Animate-Value($target, $property, [double]$from, [double]$to) {
 }
 function Set-Page([int]$index) {
     if ($state.Page -eq $index) { return }
-    if ($state.Page -ge 0) { $state.Nav[$state.Page].Background = [Windows.Media.Brushes]::Transparent }
+    if ($state.Page -ge 0) {
+        $state.Nav[$state.Page].Background = [Windows.Media.Brushes]::Transparent
+        [Windows.Automation.AutomationProperties]::SetItemStatus($state.Nav[$state.Page],'')
+    }
+    [Windows.Automation.AutomationProperties]::SetItemStatus($state.Nav[$index],(L 'Текущий раздел' 'Current section'))
     $state.Page = $index
     $state.Nav[$index].SetResourceReference([Windows.Controls.Control]::BackgroundProperty, 'Selected')
     $ui.Heading.Text = $pageTitles[$index]; $ui.Intro.Text = $intros[$index]
@@ -768,11 +771,13 @@ function Select-Product($id) {
         $state.CurrentChoice.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'ControlFill')
         $state.CurrentChoice.SetResourceReference([Windows.Controls.Control]::BorderBrushProperty,'Rim')
         $state.CurrentChoice.Content.Children[0].Visibility = 'Hidden'
+        [Windows.Automation.AutomationProperties]::SetItemStatus($state.CurrentChoice,'')
     }
     $button = $state.Choices[$id]
     $button.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'Selected')
     $button.SetResourceReference([Windows.Controls.Control]::BorderBrushProperty,'Accent')
     $button.Content.Children[0].Visibility = 'Visible'
+    [Windows.Automation.AutomationProperties]::SetItemStatus($button,(L 'Выбрано' 'Selected'))
     $state.Product = $id; $state.CurrentChoice = $button
     $ui.Selection.Text = $button.Content.Children[1].Text
     $ui.Selection.ToolTip = $button.ToolTip
@@ -913,7 +918,10 @@ $context = @{
 function Show-Notice($text, $kind = 'Information') {
     $ui.NoticeText.Text = $text
     $ui.NoticeText.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($kind -eq 'Error') { 'ErrorInk' } else { 'Ink' }))
-    $ui.Notice.Visibility = 'Visible'
+    if ($ui.Notice.Visibility -ne 'Visible') {
+        $ui.Notice.Visibility = 'Visible'
+        Animate-Value $ui.Notice ([Windows.UIElement]::OpacityProperty) .35 1
+    }
     $ui.Busy.Visibility = if ($kind -eq 'Busy') { 'Visible' } else { 'Collapsed' }
     $ui.Busy.IsIndeterminate = $kind -eq 'Busy'
     $ui.Dismiss.Visibility = if ($kind -eq 'Busy') { 'Collapsed' } else { 'Visible' }
@@ -1037,4 +1045,21 @@ Set-Page 0
 try { [void]$window.ShowDialog() }
 finally { $poll.Stop() }
 
+}
+
+if ([Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA') {
+    & $workspace
+} else {
+    $uiSpace = [runspacefactory]::CreateRunspace()
+    $hostPipeline = [powershell]::Create()
+    try {
+        $uiSpace.ApartmentState = 'STA'
+        $uiSpace.ThreadOptions = 'ReuseThread'
+        $uiSpace.Open()
+        $hostPipeline.Runspace = $uiSpace
+        [void]$hostPipeline.AddScript($workspace.ToString())
+        $null = $hostPipeline.Invoke()
+        if ($hostPipeline.HadErrors) { throw $hostPipeline.Streams.Error[0] }
+    } finally { $hostPipeline.Dispose(); $uiSpace.Dispose() }
+}
 }
