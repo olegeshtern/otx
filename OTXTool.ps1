@@ -1,27 +1,23 @@
 ﻿<# OTXTool - https://github.com/olegeshtern/otx #>
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-if (-not ('OTX.NativeWindow' -as [type])) {
-    Add-Type -Name NativeWindow -Namespace OTX -MemberDefinition @'
-[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
-[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
-[DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
+& {
+$ErrorActionPreference = 'Stop'
+if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') {
+    throw 'OTXTool requires an STA thread. Open Windows PowerShell with powershell.exe -STA.'
+}
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+if (-not ('OTX.GlassWindow' -as [type])) {
+    Add-Type -Namespace OTX -Name GlassWindow -MemberDefinition @'
+[DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int bytes);
 '@
 }
-[System.Windows.Forms.Application]::EnableVisualStyles()
+
 $dlBase = 'https://more-off.ru/dl'
 $otxBase = 'https://raw.githubusercontent.com/olegeshtern/otx/main'
 $upstreamBase = 'https://raw.githubusercontent.com/ImMALWARE/MalwTool/main'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$wc = New-Object net.webclient
-$mb = [System.Windows.Forms.MessageBox]::Show
 $app = 'OTXTool'
 $n = [Environment]::NewLine
-$hidden = New-Object System.Windows.Forms.Form -Property @{
-    TopMost = $true
-    WindowState = "Minimized"
-}
 
 if ($PSUICulture -eq "ru-RU") {
     $strings = @("Активация",
@@ -243,6 +239,8 @@ $gstrings = @("irm $dlBase/Activators", " | iex", "$env:ProgramFiles\Microsoft O
 $activators = @{"Win10" = "HWID.ps1"; "WinKM" = ("KM" + "S10.ps1"); "ConvertEvaluationToFull" = "LTSCEvaluationToFull.ps1"; "WinServer" = ("ServerKM" + "S.ps1"); "OfficeVisio" = "VisioProject.ps1"; "OfficeProject" = "VisioProject.ps1"; "MobaXterm" = "MXT.ps1"; "Office 365" = "Osppcs.ps1"; "Office 2024" = "Osppcs.ps1"; "Office 2021" = "Osppcs.ps1"; "Office 2019" = "Osppcs.ps1"; "Office 2016" = "Osppcs.ps1"; "Office 2013" = ("KM" + "S2013.ps1")}
 $paths = @{"Office 365" = @($gstrings[2], $gstrings[3]); "Office 2024" = @($gstrings[2], $gstrings[3]); "Office 2021" = @($gstrings[2], $gstrings[3]); "Office 2019" = @($gstrings[2], $gstrings[3]); "Office 2016" = @($gstrings[2], $gstrings[3]); "Office 2013" = @("$env:ProgramFiles\Microsoft Office\Office15\ospp.vbs", "${env:ProgramFiles(x86)}\Microsoft Office\Office15\ospp.vbs"); "Prism Launcher" = @("$env:appdata\PrismLauncher"); "TL" = @("$env:appdata\.minecraft\TlauncherProfiles.json"); "MobaXterm" = @("${env:ProgramFiles(x86)}\Mobatek\MobaXterm\version.dat")}
 
+
+$actionHelpers = {
 function check_path ($paths, $prod) {
     foreach ($path in $paths) {
         if (Test-Path $path) { return $true }
@@ -251,277 +249,34 @@ function check_path ($paths, $prod) {
     return $false
 }
 
-# ===== THEME COLORS =====
-$C_BG       = [System.Drawing.Color]::FromArgb(20, 20, 28)
-$C_SIDEBAR  = [System.Drawing.Color]::FromArgb(26, 26, 34)
-$C_CONTENT  = [System.Drawing.Color]::FromArgb(28, 28, 36)
-$C_BTN      = [System.Drawing.Color]::FromArgb(48, 48, 58)
-$C_BTN_BRD  = [System.Drawing.Color]::FromArgb(62, 62, 74)
-$C_BTN_HOV  = [System.Drawing.Color]::FromArgb(58, 90, 170)
-$C_BTN_DN   = [System.Drawing.Color]::FromArgb(48, 75, 150)
-$C_ACCENT   = [System.Drawing.Color]::FromArgb(66, 133, 244)
-$C_ACC_HOV  = [System.Drawing.Color]::FromArgb(86, 153, 255)
-$C_FG       = [System.Drawing.Color]::FromArgb(226, 228, 236)
-$C_FG_DIM   = [System.Drawing.Color]::FromArgb(130, 135, 155)
-$C_BORDER   = [System.Drawing.Color]::FromArgb(42, 42, 52)
-$C_SEL_BG   = [System.Drawing.Color]::FromArgb(32, 48, 80)
-$C_SEL_BRD  = [System.Drawing.Color]::FromArgb(66, 133, 244)
-
-# ===== HELPER FUNCTIONS =====
-function New-Btn($text, $x, $y, $w, $h) {
-    $b = New-Object System.Windows.Forms.Button -Property @{
-        Text = $text; Location = [System.Drawing.Point]::new($x, $y); Size = [System.Drawing.Size]::new($w, $h)
-        FlatStyle = 'Flat'; BackColor = $C_BTN; ForeColor = $C_FG; Cursor = 'Hand'
-        Font = [System.Drawing.Font]::new('Segoe UI', 9)
+function bypass_office_geoblock {
+    $result = $mb.Invoke($strings[28], $app, "YesNo", "Information")
+    if ($result -eq [System.Windows.Forms.DialogResult]::Yes) {
+        New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\Common\ExperimentConfigs\Ecs" -Name "CountryCode" -PropertyType String -Value "std::wstring|US" -Force
+        $mb.Invoke($strings[86], $app, "OK", "Information")
     }
-    $b.FlatAppearance.BorderColor = $C_BTN_BRD
-    $b.FlatAppearance.BorderSize = 1
-    $b.FlatAppearance.MouseOverBackColor = $C_BTN_HOV
-    $b.FlatAppearance.MouseDownBackColor = $C_BTN_DN
-    return $b
 }
 
-function New-AccBtn($text, $x, $y, $w, $h) {
-    $b = New-Object System.Windows.Forms.Button -Property @{
-        Text = $text; Location = [System.Drawing.Point]::new($x, $y); Size = [System.Drawing.Size]::new($w, $h)
-        FlatStyle = 'Flat'; BackColor = $C_ACCENT; ForeColor = [System.Drawing.Color]::White; Cursor = 'Hand'
-        Font = [System.Drawing.Font]::new('Segoe UI Semibold', 9.5)
-    }
-    $b.FlatAppearance.BorderColor = $C_ACCENT
-    $b.FlatAppearance.BorderSize = 1
-    $b.FlatAppearance.MouseOverBackColor = $C_ACC_HOV
-    $b.FlatAppearance.MouseDownBackColor = $C_BTN_DN
-    return $b
-}
-
-function New-Lbl($text, $x, $y, $size, $color) {
-    return (New-Object System.Windows.Forms.Label -Property @{
-        Text = $text; AutoSize = $true; Location = [System.Drawing.Point]::new($x, $y)
-        Font = [System.Drawing.Font]::new('Segoe UI', $size); ForeColor = $color; BackColor = $C_CONTENT
-    })
-}
-
-$script:selectedProduct = "Win10"
-$script:toggleBtns = @()
-
-function New-TogBtn($text, $x, $y, $w, $h, $name, $selected) {
-    $b = New-Object System.Windows.Forms.Button -Property @{
-        Text = "  $text"; Location = [System.Drawing.Point]::new($x, $y); Size = [System.Drawing.Size]::new($w, $h)
-        FlatStyle = 'Flat'; Cursor = 'Hand'; Tag = $name; TextAlign = 'MiddleLeft'
-        Font = [System.Drawing.Font]::new('Segoe UI', 9)
-    }
-    if ($selected) {
-        $b.BackColor = $C_SEL_BG; $b.ForeColor = $C_FG
-        $b.FlatAppearance.BorderColor = $C_SEL_BRD
-    } else {
-        $b.BackColor = $C_CONTENT; $b.ForeColor = $C_FG_DIM
-        $b.FlatAppearance.BorderColor = $C_BTN_BRD
-    }
-    $b.FlatAppearance.BorderSize = 1
-    $b.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(38, 50, 70)
-    $b.FlatAppearance.MouseDownBackColor = $C_BTN_DN
-    $b.Add_Click({
-        foreach ($tb in $script:toggleBtns) {
-            $tb.BackColor = $C_CONTENT; $tb.ForeColor = $C_FG_DIM
-            $tb.FlatAppearance.BorderColor = $C_BTN_BRD
+function Open-WindowsDownload($version) {
+    try {
+        $products = Invoke-RestMethod "$upstreamBase/windl.json" -TimeoutSec 15 -ErrorAction Stop
+        $ids = $products.$version
+        $languageIndex = if ($PSUICulture -eq 'ru-RU') { 1 } else { 2 }
+        $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($ids[0])&sku_id=$($ids[$languageIndex])" -TimeoutSec 20 -ErrorAction Stop
+        $index = if ($version -eq '10') { -1 } else { 0 }
+        $link = @($response.ProductDownloadOptions)[$index].Uri
+        if (-not $link -or ([uri]$link).Scheme -ne 'https') { throw 'Missing download URL' }
+        Start-Process $link -ErrorAction Stop
+    } catch {
+        if ($mb.Invoke($strings[25], $app, 'YesNo', 'Warning') -eq 'Yes') {
+            Start-Process 'https://malw.link/apps/malwtool'
         }
-        $this.BackColor = $C_SEL_BG; $this.ForeColor = $C_FG
-        $this.FlatAppearance.BorderColor = $C_SEL_BRD
-        $script:selectedProduct = $this.Tag
-    })
-    $script:toggleBtns += $b
-    return $b
-}
-
-function New-Sep($x, $y, $w) {
-    return (New-Object System.Windows.Forms.Panel -Property @{
-        Location = [System.Drawing.Point]::new($x, $y); Size = [System.Drawing.Size]::new($w, 1); BackColor = $C_BORDER
-    })
-}
-
-# ===== SPLASH SCREEN =====
-$splash = New-Object System.Windows.Forms.Form -Property @{
-    StartPosition = 'CenterScreen'; FormBorderStyle = 'None'
-    ClientSize = [System.Drawing.Size]::new(340, 180); BackColor = [System.Drawing.Color]::FromArgb(14, 14, 20)
-    TopMost = $true; ShowInTaskbar = $false; Opacity = 0
-}
-$splash.Controls.Add((New-Object System.Windows.Forms.Label -Property @{
-    Text = $app; Font = [System.Drawing.Font]::new('Segoe UI', 22, [System.Drawing.FontStyle]::Bold)
-    ForeColor = [System.Drawing.Color]::FromArgb(230, 232, 240); BackColor = [System.Drawing.Color]::FromArgb(14, 14, 20)
-    AutoSize = $true; Location = [System.Drawing.Point]::new(105, 35)
-}))
-$splash.Controls.Add((New-Object System.Windows.Forms.Label -Property @{
-    Text = 'v2.1'; Font = [System.Drawing.Font]::new('Segoe UI', 9)
-    ForeColor = [System.Drawing.Color]::FromArgb(90, 100, 130); BackColor = [System.Drawing.Color]::FromArgb(14, 14, 20)
-    AutoSize = $true; Location = [System.Drawing.Point]::new(153, 72)
-}))
-$splashBar = New-Object System.Windows.Forms.Panel -Property @{
-    Location = [System.Drawing.Point]::new(50, 110); Size = [System.Drawing.Size]::new(0, 2)
-    BackColor = [System.Drawing.Color]::FromArgb(66, 133, 244)
-}
-$splash.Controls.Add($splashBar)
-
-$script:sp = 0
-$stimer = New-Object System.Windows.Forms.Timer -Property @{ Interval = 8 }
-$stimer.Add_Tick({
-    $script:sp++
-    if ($script:sp -le 12) { $splash.Opacity = [Math]::Min(1.0, $script:sp / 12.0) }
-    if ($script:sp -gt 5 -and $script:sp -le 55) {
-        $splashBar.Size = [System.Drawing.Size]::new([int](($script:sp - 5) * 240.0 / 50.0), 2)
     }
-    if ($script:sp -gt 55 -and $script:sp -le 67) {
-        $splash.Opacity = [Math]::Max(0.0, 1.0 - (($script:sp - 55) / 12.0))
-    }
-    if ($script:sp -gt 67) { $stimer.Stop(); $splash.Close() }
-})
-$splash.Add_Shown({ $stimer.Start() })
-$splash.ShowDialog()
-$splash.Dispose()
-
-# ===== MAIN FORM =====
-$form = New-Object System.Windows.Forms.Form -Property @{
-    StartPosition = 'CenterScreen'; FormBorderStyle = 'None'
-    ClientSize = [System.Drawing.Size]::new(830, 510); BackColor = $C_BG; ForeColor = $C_FG
-    Font = [System.Drawing.Font]::new('Segoe UI', 9); Text = $app; Opacity = 0
-}
-# Title bar
-$titleBar = New-Object System.Windows.Forms.Panel -Property @{
-    Dock = 'Top'; Height = 34; BackColor = $C_SIDEBAR
-}
-$titleLbl = New-Object System.Windows.Forms.Label -Property @{
-    Text = "  $app  v2.1"; Font = [System.Drawing.Font]::new('Segoe UI Semibold', 10)
-    ForeColor = $C_FG; AutoSize = $true; Location = [System.Drawing.Point]::new(8, 7); BackColor = $C_SIDEBAR
-}
-$btnClose = New-Object System.Windows.Forms.Button -Property @{
-    Text = 'X'; Size = [System.Drawing.Size]::new(40, 34); Location = [System.Drawing.Point]::new(790, 0)
-    FlatStyle = 'Flat'; BackColor = $C_SIDEBAR; ForeColor = $C_FG; Font = [System.Drawing.Font]::new('Segoe UI', 9)
-}
-$btnClose.FlatAppearance.BorderSize = 0
-$btnClose.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(200, 50, 50)
-$btnClose.Add_Click({ $form.Close() })
-$btnMini = New-Object System.Windows.Forms.Button -Property @{
-    Text = '_'; Size = [System.Drawing.Size]::new(40, 34); Location = [System.Drawing.Point]::new(750, 0)
-    FlatStyle = 'Flat'; BackColor = $C_SIDEBAR; ForeColor = $C_FG; Font = [System.Drawing.Font]::new('Segoe UI', 9)
-}
-$btnMini.FlatAppearance.BorderSize = 0
-$btnMini.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(50, 50, 65)
-$btnMini.Add_Click({ $form.WindowState = 'Minimized' })
-
-$script:drag = $false; $script:dpt = [System.Drawing.Point]::Empty
-$dD = { param($s,$e); if($e.Button -eq 'Left'){ $script:drag=$true; $script:dpt=$e.Location } }
-$dM = { param($s,$e); if($script:drag){ $form.Location = [System.Drawing.Point]::new($form.Location.X+$e.X-$script:dpt.X,$form.Location.Y+$e.Y-$script:dpt.Y) } }
-$dU = { $script:drag=$false }
-$titleBar.Add_MouseDown($dD); $titleBar.Add_MouseMove($dM); $titleBar.Add_MouseUp($dU)
-$titleLbl.Add_MouseDown($dD); $titleLbl.Add_MouseMove($dM); $titleLbl.Add_MouseUp($dU)
-$titleBar.Controls.AddRange(@($titleLbl, $btnMini, $btnClose))
-$form.Controls.Add($titleBar)
-
-# Sidebar
-$sidebar = New-Object System.Windows.Forms.Panel -Property @{
-    Location = [System.Drawing.Point]::new(0, 34); Size = [System.Drawing.Size]::new(160, 476); BackColor = $C_SIDEBAR
-}
-$form.Controls.Add((New-Object System.Windows.Forms.Panel -Property @{
-    Location = [System.Drawing.Point]::new(160, 34); Size = [System.Drawing.Size]::new(1, 476); BackColor = $C_BORDER
-}))
-
-# Content area
-$content = New-Object System.Windows.Forms.Panel -Property @{
-    Location = [System.Drawing.Point]::new(161, 34); Size = [System.Drawing.Size]::new(669, 476); BackColor = $C_CONTENT
-}
-$form.Controls.Add($content)
-$form.Controls.Add($sidebar)
-
-# Pages
-$pages = @{}; $pageNames = @($strings[0], $strings[1], $strings[2], $strings[3], $strings[4])
-foreach ($pn in $pageNames) {
-    $pg = New-Object System.Windows.Forms.Panel -Property @{
-        Dock = 'Fill'; BackColor = $C_CONTENT; Visible = $false; AutoScroll = $true
-    }
-    $pages[$pn] = $pg; $content.Controls.Add($pg)
-}
-$pages[$pageNames[0]].Visible = $true
-
-$tooltip = New-Object System.Windows.Forms.ToolTip -Property @{
-    AutoPopDelay = 5000; InitialDelay = 5; ReshowDelay = 100; ShowAlways = $true
 }
 
-# Sidebar nav
-$navBtns = @(); $navInds = @()
-for ($i = 0; $i -lt 5; $i++) {
-    $yy = 16 + ($i * 48)
-    $ind = New-Object System.Windows.Forms.Panel -Property @{
-        Location = [System.Drawing.Point]::new(0, $yy); Size = [System.Drawing.Size]::new(3, 38)
-        BackColor = $(if ($i -eq 0) { $C_ACCENT } else { $C_SIDEBAR })
-    }
-    $nb = New-Object System.Windows.Forms.Button -Property @{
-        Text = $pageNames[$i]; Size = [System.Drawing.Size]::new(154, 38); Location = [System.Drawing.Point]::new(4, $yy)
-        FlatStyle = 'Flat'; BackColor = $(if ($i -eq 0) { [System.Drawing.Color]::FromArgb(36, 36, 48) } else { $C_SIDEBAR })
-        ForeColor = $(if ($i -eq 0) { $C_FG } else { $C_FG_DIM }); TextAlign = 'MiddleLeft'; Cursor = 'Hand'
-        Font = [System.Drawing.Font]::new('Segoe UI', 9.5); Tag = $i
-    }
-    $nb.FlatAppearance.BorderSize = 0
-    $nb.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(40, 40, 52)
-    $nb.FlatAppearance.MouseDownBackColor = [System.Drawing.Color]::FromArgb(50, 50, 65)
-    $nb.Add_Click({
-        $ci = $this.Tag
-        for ($j = 0; $j -lt 5; $j++) {
-            $navInds[$j].BackColor = $C_SIDEBAR
-            $navBtns[$j].BackColor = $C_SIDEBAR
-            $navBtns[$j].ForeColor = $C_FG_DIM
-            $pages[$pageNames[$j]].Visible = $false
-        }
-        $navInds[$ci].BackColor = $C_ACCENT
-        $navBtns[$ci].BackColor = [System.Drawing.Color]::FromArgb(36, 36, 48)
-        $navBtns[$ci].ForeColor = $C_FG
-        $pages[$pageNames[$ci]].Visible = $true
-    })
-    $navInds += $ind; $navBtns += $nb
-    $sidebar.Controls.AddRange(@($ind, $nb))
 }
-
-# ===== ACTIVATION PAGE =====
-$ap = $pages[$pageNames[0]]
-$ap.Controls.Add((New-Lbl "Windows" 16 10 10.5 $C_FG))
-$ap.Controls.Add((New-Lbl "Office" 236 10 10.5 $C_FG))
-$ap.Controls.Add((New-Lbl "Games / Other" 446 10 10.5 $C_FG))
-
-$ActWin10 = New-TogBtn "Windows 10/11 (HWID)" 16 36 205 28 "Win10" $true
-$tooltip.SetToolTip($ActWin10, $strings[5])
-$ActWinKM = New-TogBtn ("Windows 10/11 (KM" + "S)") 16 68 205 28 "WinKM" $false
-$tooltip.SetToolTip($ActWinKM, $strings[97])
-$ConvertEvaluationToFull = New-TogBtn "LTSC Evaluation -> LTSC" 16 100 205 28 "ConvertEvaluationToFull" $false
-$tooltip.SetToolTip($ConvertEvaluationToFull, $strings[6])
-$ActWinServer = New-TogBtn "Win Server 2025/2022/2019" 16 132 205 28 "WinServer" $false
-$tooltip.SetToolTip($ActWinServer, $strings[7])
-$ActVisio = New-TogBtn "Visio 2016/2019/2021" 16 164 205 28 "OfficeVisio" $false
-$tooltip.SetToolTip($ActVisio, $strings[8].Replace("%p%", "Visio"))
-$ActProject = New-TogBtn "Project 2016/2019/2021" 16 196 205 28 "OfficeProject" $false
-$tooltip.SetToolTip($ActProject, $strings[8].Replace("%p%", "Project"))
-
-$ActOffice365 = New-TogBtn "Office 365" 236 36 195 28 "Office 365" $false
-$tooltip.SetToolTip($ActOffice365, $strings[9].Replace("%v%", "365").Replace("%info%", $strings[10]).Replace("%otherv%", "2016, 2019, 2021, 2024"))
-$ActOffice2024 = New-TogBtn "Office 2024" 236 68 195 28 "Office 2024" $false
-$tooltip.SetToolTip($ActOffice2024, $strings[9].Replace("%v%", "2024").Replace("%info%", $strings[11]).Replace("%otherv%", "2016, 2019, 2021"))
-$ActOffice2021 = New-TogBtn "Office 2021" 236 100 195 28 "Office 2021" $false
-$tooltip.SetToolTip($ActOffice2021, $strings[9].Replace("%v%", "2021").Replace("%info%", "").Replace("%otherv%", "2016, 2019, 2024"))
-$ActOffice2019 = New-TogBtn "Office 2019" 236 132 195 28 "Office 2019" $false
-$tooltip.SetToolTip($ActOffice2019, $strings[9].Replace("%v%", "2019").Replace("%info%", "").Replace("%otherv%", "2016, 2021, 2024"))
-$ActOffice2016 = New-TogBtn "Office 2016" 236 164 195 28 "Office 2016" $false
-$tooltip.SetToolTip($ActOffice2016, $strings[9].Replace("%v%", "2016").Replace("%info%", "").Replace("%otherv%", "2019, 2021, 2024"))
-$ActOffice2013 = New-TogBtn "Office 2013" 236 196 195 28 "Office 2013" $false
-$tooltip.SetToolTip($ActOffice2013, $strings[12])
-
-$ActPrismLauncher = New-TogBtn "Prism Launcher" 446 36 195 28 "Prism Launcher" $false
-$tooltip.SetToolTip($ActPrismLauncher, $strings[13])
-$ActTL = New-TogBtn "TL" 446 68 195 28 "TL" $false
-$tooltip.SetToolTip($ActTL, $strings[14])
-$ActMXT = New-TogBtn "MobaXterm" 446 100 195 28 "MobaXterm" $false
-$ActDNS = New-TogBtn $strings[104] 446 132 195 28 "ChangeDNS" $false
-$tooltip.SetToolTip($ActDNS, $strings[105])
-
-$ap.Controls.Add((New-Sep 16 236 625))
-$Act = New-AccBtn $strings[66] 16 250 200 36
-$Act.Add_Click({
+$actions = @{
+    Act = {
     $prod = $script:selectedProduct
     switch ($prod) {
         "Prism Launcher" {
@@ -574,164 +329,40 @@ $Act.Add_Click({
             Start-Process powershell -ArgumentList ("`$Product = '$prod'; " + $gstrings[0] + "/" + $activators[$prod] + $gstrings[1]) -Verb RunAs
         }
     }
-})
-
-@($ActWin10,$ActWinKM,$ConvertEvaluationToFull,$ActWinServer,$ActVisio,$ActProject,$ActOffice365,$ActOffice2024,$ActOffice2021,$ActOffice2019,$ActOffice2016,$ActOffice2013,$ActPrismLauncher,$ActTL,$ActMXT,$ActDNS,$Act) | ForEach-Object { $ap.Controls.Add($_) }
-
-# ===== DOWNLOADS PAGE =====
-$dp = $pages[$pageNames[1]]
-$dp.Controls.Add((New-Lbl "Windows" 16 10 10.5 $C_FG))
-$dp.Controls.Add((New-Lbl "Windows Server" 240 10 10.5 $C_FG))
-$dp.Controls.Add((New-Lbl "Office" 420 10 10.5 $C_FG))
-
-$DlWin10 = New-Btn "Windows 10" 16 38 130 30
-$DlWin10Ltsc = New-Btn "Win 10 LTSC 2021 ($($strings[27]))" 16 72 220 30
-$DlWin11 = New-Btn "Windows 11" 16 106 130 30
-$DlWin11Ltsc = New-Btn "Win 11 LTSC 2024" 16 140 160 30
-$DlWin81 = New-Btn "Windows 8.1" 16 174 130 30
-
-$DlServer2025 = New-Btn "Win Server 2025" 240 38 166 30
-$DlServer2022 = New-Btn "Win Server 2022" 240 72 166 30
-$DlServer2019 = New-Btn "Win Server 2019" 240 106 166 30
-$DlServer2016 = New-Btn "Win Server 2016" 240 140 166 30
-$DlServer2012 = New-Btn "Win Server 2012" 240 174 166 30
-
-$offVers = @("Office 2024:", "Office 2021:", "Office 2019:", "Office 2016:", "Office 2013:")
-$oy = 38
-for ($i = 0; $i -lt $offVers.Count; $i++) {
-    $dp.Controls.Add((New-Lbl $offVers[$i] 420 ($oy + 5) 8.5 $C_FG_DIM))
-    $oy += 34
 }
-$DlOffice2024Installer = New-Btn "Online" 515 38 70 28; $DlOffice2024ISO = New-Btn "ISO" 591 38 60 28
-$DlOffice2021Installer = New-Btn "Online" 515 72 70 28; $DlOffice2021ISO = New-Btn "ISO" 591 72 60 28
-$DlOffice2019Installer = New-Btn "Online" 515 106 70 28; $DlOffice2019ISO = New-Btn "ISO" 591 106 60 28
-$DlOffice2016Installer = New-Btn "Online" 515 140 70 28; $DlOffice2016ISO = New-Btn "ISO" 591 140 60 28
-$DlOffice2013Installer = New-Btn "Online" 515 174 70 28; $DlOffice2013ISO = New-Btn "ISO" 591 174 60 28
-
-$dp.Controls.Add((New-Sep 16 214 635))
-$rufus = New-Btn "Rufus" 16 228 100 32
-$DlVisio2024 = New-Btn "Visio 2024 ISO" 420 228 115 32
-$DlProject2024 = New-Btn "Project 2024 ISO" 542 228 110 32
-
-@($DlWin10,$DlWin10Ltsc,$DlWin11,$DlWin11Ltsc,$DlWin81,$DlServer2025,$DlServer2022,$DlServer2019,$DlServer2016,$DlServer2012,$DlOffice2024Installer,$DlOffice2024ISO,$DlOffice2021Installer,$DlOffice2021ISO,$DlOffice2019Installer,$DlOffice2019ISO,$DlOffice2016Installer,$DlOffice2016ISO,$DlOffice2013Installer,$DlOffice2013ISO,$rufus,$DlVisio2024,$DlProject2024) | ForEach-Object { $dp.Controls.Add($_) }
-
-$tooltip.SetToolTip($DlWin10, $strings[19].Replace("%v%", "10"))
-$tooltip.SetToolTip($DlWin10Ltsc, $strings[19].Replace("%v%", "10 LTSC 2021"))
-$tooltip.SetToolTip($DlWin11, $strings[19].Replace("%v%", "11"))
-$tooltip.SetToolTip($DlWin11Ltsc, $strings[19].Replace("%v%", "11 LTSC 2024"))
-$tooltip.SetToolTip($DlWin81, $strings[19].Replace("%v%", "8.1"))
-$tooltip.SetToolTip($DlServer2025, $strings[98])
-$tooltip.SetToolTip($DlServer2022, $strings[98])
-$tooltip.SetToolTip($DlServer2019, $strings[98])
-$tooltip.SetToolTip($DlServer2016, $strings[98])
-$tooltip.SetToolTip($DlServer2012, $strings[98])
-$tooltip.SetToolTip($rufus, $strings[24])
-$tooltip.SetToolTip($DlOffice2024Installer, $strings[20] + $strings[22])
-$tooltip.SetToolTip($DlOffice2024ISO, $strings[21])
-$tooltip.SetToolTip($DlOffice2021Installer, $strings[20] + $strings[22])
-$tooltip.SetToolTip($DlOffice2021ISO, $strings[21])
-$tooltip.SetToolTip($DlOffice2019Installer, $strings[20] + $strings[22])
-$tooltip.SetToolTip($DlOffice2019ISO, $strings[21])
-$tooltip.SetToolTip($DlOffice2016Installer, $strings[20] + $strings[22])
-$tooltip.SetToolTip($DlOffice2016ISO, $strings[21])
-$tooltip.SetToolTip($DlOffice2013Installer, $strings[23] + $strings[20])
-$tooltip.SetToolTip($DlOffice2013ISO, $strings[23] + $strings[21])
-$tooltip.SetToolTip($DlVisio2024, $strings[21])
-$tooltip.SetToolTip($DlProject2024, $strings[21])
-
-function bypass_office_geoblock {
-    $result = $mb.Invoke($hidden, $strings[28], $app, "YesNo", "Information")
-    if ($result -eq [System.Windows.Forms.DialogResult]::Yes) {
-        New-ItemProperty -Path "HKCU:\Software\Microsoft\Office\16.0\Common\ExperimentConfigs\Ecs" -Name "CountryCode" -PropertyType String -Value "std::wstring|US" -Force
-        $mb.Invoke($strings[86], $app, "OK", "Information")
-    }
-}
-
-function Open-WindowsDownload($version) {
-    try {
-        $products = Invoke-RestMethod "$upstreamBase/windl.json" -TimeoutSec 15 -ErrorAction Stop
-        $ids = $products.$version
-        $languageIndex = if ($PSUICulture -eq 'ru-RU') { 1 } else { 2 }
-        $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($ids[0])&sku_id=$($ids[$languageIndex])" -TimeoutSec 20 -ErrorAction Stop
-        $index = if ($version -eq '10') { -1 } else { 0 }
-        $link = @($response.ProductDownloadOptions)[$index].Uri
-        if (-not $link -or ([uri]$link).Scheme -ne 'https') { throw 'Missing download URL' }
-        Start-Process $link -ErrorAction Stop
-    } catch {
-        if ($mb.Invoke($strings[25], $app, 'YesNo', 'Warning') -eq 'Yes') {
-            Start-Process 'https://malw.link/apps/malwtool'
-        }
-    }
-}
-
-$DlWin10.Add_Click({ Open-WindowsDownload '10' })
-$DlWin11.Add_Click({ Open-WindowsDownload '11' })
-$DlWin10Ltsc.Add_Click({ Start-Process $strings[67] })
-$DlWin11Ltsc.Add_Click({ Start-Process $strings[68] })
-$DlServer2025.Add_Click({ Start-Process $strings[69] })
-$DlServer2022.Add_Click({ Start-Process $strings[70] })
-$DlServer2019.Add_Click({ Start-Process $strings[71] })
-$DlServer2016.Add_Click({ $mb.Invoke($strings[72], $app, "OK", "Information") })
-$DlServer2012.Add_Click({ $mb.Invoke($strings[73], $app, "OK", "Information") })
-$DlWin81.Add_Click({ Start-Process $strings[85] })
-$DlOffice2024Installer.Add_Click({ Start-Process $strings[74]; bypass_office_geoblock })
-$DlOffice2024ISO.Add_Click({ Start-Process $strings[75] })
-$DlOffice2021Installer.Add_Click({ Start-Process $strings[76]; bypass_office_geoblock })
-$DlOffice2021ISO.Add_Click({ Start-Process $strings[77] })
-$DlOffice2019Installer.Add_Click({ Start-Process $strings[78]; bypass_office_geoblock })
-$DlOffice2019ISO.Add_Click({ Start-Process $strings[79] })
-$DlOffice2016Installer.Add_Click({ Start-Process $strings[80]; bypass_office_geoblock })
-$DlOffice2016ISO.Add_Click({ Start-Process $strings[81] })
-$DlOffice2013Installer.Add_Click({ Start-Process $strings[82] })
-$DlOffice2013ISO.Add_Click({ Start-Process $strings[83] })
-$rufus.Add_Click({
+    DlWin10 = { Open-WindowsDownload '10' }
+    DlWin11 = { Open-WindowsDownload '11' }
+    DlWin10Ltsc = { Start-Process $strings[67] }
+    DlWin11Ltsc = { Start-Process $strings[68] }
+    DlServer2025 = { Start-Process $strings[69] }
+    DlServer2022 = { Start-Process $strings[70] }
+    DlServer2019 = { Start-Process $strings[71] }
+    DlServer2016 = { $mb.Invoke($strings[72], $app, "OK", "Information") }
+    DlServer2012 = { $mb.Invoke($strings[73], $app, "OK", "Information") }
+    DlWin81 = { Start-Process $strings[85] }
+    DlOffice2024Installer = { Start-Process $strings[74]; bypass_office_geoblock }
+    DlOffice2024ISO = { Start-Process $strings[75] }
+    DlOffice2021Installer = { Start-Process $strings[76]; bypass_office_geoblock }
+    DlOffice2021ISO = { Start-Process $strings[77] }
+    DlOffice2019Installer = { Start-Process $strings[78]; bypass_office_geoblock }
+    DlOffice2019ISO = { Start-Process $strings[79] }
+    DlOffice2016Installer = { Start-Process $strings[80]; bypass_office_geoblock }
+    DlOffice2016ISO = { Start-Process $strings[81] }
+    DlOffice2013Installer = { Start-Process $strings[82] }
+    DlOffice2013ISO = { Start-Process $strings[83] }
+    rufus = {
     try {
         $folder = New-Item -Path "$env:TEMP\$app" -ItemType Directory -Force -ErrorAction Stop
         $file = Join-Path $folder.FullName 'rufus-4.13.exe'
         $wc.DownloadFile('https://github.com/pbatard/rufus/releases/download/v4.13/rufus-4.13.exe', $file)
         Start-Process -FilePath $file -ErrorAction Stop
     } catch { $mb.Invoke($_.Exception.Message, $app, 'OK', 'Error') }
-})
-$DlVisio2024.Add_Click({ Start-Process $strings[90] })
-$DlProject2024.Add_Click({ Start-Process $strings[91] })
-
-# ===== FUNCTIONS PAGE =====
-$fp = $pages[$pageNames[2]]
-$fp.Controls.Add((New-Lbl "System" 16 10 10.5 $C_FG))
-
-$winwifipassman = New-Btn $strings[29] 16 38 260 30
-$tooltip.SetToolTip($winwifipassman, $strings[30])
-$explorerext = New-Btn $strings[31] 284 38 270 30
-$tooltip.SetToolTip($explorerext, $strings[99])
-$winget = New-Btn ($strings[32] + "winget") 16 74 135 30
-$tooltip.SetToolTip($winget, $strings[100])
-$store = New-Btn ($strings[32] + "Microsoft Store") 159 74 195 30
-$tooltip.SetToolTip($store, $strings[33])
-$driversbackup = New-Btn $strings[34] 16 110 220 30
-$tooltip.SetToolTip($driversbackup, $strings[35])
-$driversrestore = New-Btn $strings[36] 244 110 180 30
-$tooltip.SetToolTip($driversrestore, $strings[35])
-$edgeuninstall = New-Btn $strings[37] 16 146 260 30
-$tooltip.SetToolTip($edgeuninstall, $strings[101])
-$delspyfiles = New-Btn $strings[38] 284 146 330 30
-$tooltip.SetToolTip($delspyfiles, $strings[39])
-
-$fp.Controls.Add((New-Sep 16 186 600))
-$fp.Controls.Add((New-Lbl "Software" 16 196 10.5 $C_FG))
-
-$spicetify = New-Btn $strings[40] 16 224 160 30
-$tooltip.SetToolTip($spicetify, $strings[41])
-$edit_hosts = New-Btn $strings[42] 184 224 220 30
-$tooltip.SetToolTip($edit_hosts, $strings[43])
-
-@($winwifipassman, $winget, $store, $driversbackup, $driversrestore, $edgeuninstall, $spicetify, $edit_hosts) | ForEach-Object { $fp.Controls.Add($_) }
-$val = Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -ErrorAction SilentlyContinue
-if (!$val -or $val.HideFileExt -ne 0) { $fp.Controls.Add($explorerext) }
-if ((Test-Path "$env:SystemRoot\System32\CompatTelRunner.exe") -or (Test-Path "$env:SystemRoot\System32\wsqmcons.exe")) { $fp.Controls.Add($delspyfiles) }
-
-$winwifipassman.Add_Click({ Start-Process powershell -ArgumentList "irm https://raw.githubusercontent.com/ImMALWARE/WinWiFiPassMan/main/WinWiFiPassMan.ps1 | Invoke-Expression" -Verb RunAs })
-$explorerext.Add_Click({ Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -Value 0 -Force; $explorerext.Visible = $false })
-$winget.Add_Click({
+}
+    DlVisio2024 = { Start-Process $strings[90] }
+    DlProject2024 = { Start-Process $strings[91] }
+    winwifipassman = { Start-Process powershell -ArgumentList "irm https://raw.githubusercontent.com/ImMALWARE/WinWiFiPassMan/main/WinWiFiPassMan.ps1 | Invoke-Expression" -Verb RunAs }
+    explorerext = { Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "HideFileExt" -Value 0 -Force }
+    winget = {
     Start-Process powershell -ArgumentList @"
     `$progressPreference = 'silentlyContinue'
     Install-PackageProvider -Name NuGet -Force
@@ -739,23 +370,23 @@ $winget.Add_Click({
     Repair-WinGetPackageManager
     Pause
 "@ -Verb RunAs
-})
-$store.Add_Click({ Start-Process wsreset -ArgumentList "-i" -Verb RunAs -Wait; $mb.Invoke($strings[89], $app, "OK", "Information") })
-$driversbackup.Add_Click({
+}
+    store = { Start-Process wsreset -ArgumentList "-i" -Verb RunAs -Wait; $mb.Invoke($strings[89], $app, "OK", "Information") }
+    driversbackup = {
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog -Property @{ Description = $strings[44]; RootFolder = [System.Environment+SpecialFolder]::MyComputer }
     if ($dialog.ShowDialog() -eq 'OK') { Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[92])'; pnputil /export-driver * '$($dialog.SelectedPath)'; pause" -Verb RunAs }
-})
-$driversrestore.Add_Click({
+}
+    driversrestore = {
     $dialog = New-Object System.Windows.Forms.FolderBrowserDialog -Property @{ Description = $strings[45]; RootFolder = [System.Environment+SpecialFolder]::MyComputer }
     if ($dialog.ShowDialog() -eq 'OK') { Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[93])'; pnputil /add-driver '$($dialog.SelectedPath)\*' /subdirs /install; pause" -Verb RunAs }
-})
-$edgeuninstall.Add_Click({
-    New-Item -Path "$env:temp\$app" -ItemType Directory > $null
+}
+    edgeuninstall = {
+    New-Item -Force -Path "$env:temp\$app" -ItemType Directory > $null
     $wc.DownloadFile('https://raw.githubusercontent.com/AveYo/fox/eab2269a598ad9e8120cf1d598d48384071ff476/Edge_Removal.bat', "$env:temp\$app\Edge_Removal.bat")
     Set-Location $env:SystemRoot\System32
     ./cmd.exe /c start "$env:temp\$app\Edge_Removal.bat"
-})
-$delspyfiles.Add_Click({
+}
+    delspyfiles = {
     Start-Process powershell -ArgumentList @"
     `$host.UI.RawUI.WindowTitle = '$app — $($strings[94])'
     cd '$env:SystemRoot\System32'
@@ -769,9 +400,9 @@ $delspyfiles.Add_Click({
     Remove-Item wsqmcons.exe -Force
     pause
 "@ -Verb RunAs
-})
-$spicetify.Add_Click({ Start-Process powershell -ArgumentList "irm https://raw.githubusercontent.com/spicetify/cli/main/install.ps1 | iex; pause" })
-$edit_hosts.Add_Click({
+}
+    spicetify = { Start-Process powershell -ArgumentList "irm https://raw.githubusercontent.com/spicetify/cli/main/install.ps1 | iex; pause" }
+    edit_hosts = {
     Start-Process powershell -ArgumentList @"
         `$host.UI.RawUI.WindowTitle = '$app — $($strings[95])'
         `$current_hosts = Get-Content -Path 'C:\Windows\System32\drivers\etc\hosts' -Raw
@@ -788,46 +419,8 @@ $edit_hosts.Add_Click({
         `$updated_hosts | Out-File -Encoding utf8 -FilePath 'C:\Windows\System32\drivers\etc\hosts' -Force
         pause
 "@ -Verb RunAs
-})
-
-# ===== TROUBLESHOOTING PAGE =====
-$pp = $pages[$pageNames[3]]
-$pp.Controls.Add((New-Lbl "Office" 16 10 10.5 $C_FG))
-
-$images = @{
-    oimg   = @{url = 'https://i.imgur.com/8L2KS9a.png'; y = 38}
-    winimg = @{url = 'https://i.imgur.com/sYPcWTh.png'; y = 118}
 }
-$troubleshootingPictures = foreach ($image in $images.Values) {
-    $picture = New-Object System.Windows.Forms.PictureBox -Property @{
-        Location = [System.Drawing.Point]::new(16, $image.y); Size = [System.Drawing.Size]::new(34, 38)
-        Tag = $image.url; InitialImage = $null; ErrorImage = $null
-    }
-    $pp.Controls.Add($picture)
-    $picture
-}
-
-$clear_office16 = New-Btn $strings[46] 58 38 180 30
-$tooltip.SetToolTip($clear_office16, $strings[47])
-$office_uninstall = New-Btn $strings[48] 246 38 180 30
-$tooltip.SetToolTip($office_uninstall, $strings[102])
-$office16_folder = New-Btn $strings[52] 434 38 180 30
-$tooltip.SetToolTip($office16_folder, $strings[103])
-
-$pp.Controls.Add((New-Sep 16 82 600))
-$pp.Controls.Add((New-Lbl "Windows" 16 92 10.5 $C_FG))
-
-$clear_winkms = New-Btn $strings[49] 58 118 200 30
-$sfc_scannow = New-Btn $strings[50] 266 118 340 30
-$tooltip.SetToolTip($sfc_scannow, "sfc /scannow, DISM /Online /Cleanup-Image /RestoreHealth, chkdsk /b /x")
-
-$pp.Controls.Add((New-Sep 16 164 600))
-$otherproblem = New-Btn $strings[54] 16 180 200 32
-$tooltip.SetToolTip($otherproblem, $strings[55])
-
-@($clear_office16, $office_uninstall, $office16_folder, $clear_winkms, $sfc_scannow, $otherproblem) | ForEach-Object { $pp.Controls.Add($_) }
-
-$clear_office16.Add_Click({
+    clear_office16 = {
     if (test-path "$env:ProgramFiles\Microsoft Office\Office16\ospp.vbs") { $path = "$env:ProgramFiles\Microsoft Office\Office16\" }
     elseIf (test-path "${env:ProgramFiles(x86)}\Microsoft Office\Office16\ospp.vbs") { $path = "${env:ProgramFiles(x86)}\Microsoft Office\Office16\" }
     else { $mb.Invoke($strings[56], $app, "OK", "Error"); return }
@@ -842,77 +435,606 @@ $clear_office16.Add_Click({
     }
 "@ -Verb RunAs -Wait
     $mb.Invoke("OK", $app, "OK", "Information")
-})
-$office_uninstall.Add_Click({ Start-Process "ms-contact-support://smc-to-emerald/SARA-UninstallOffice"; $mb.Invoke($hidden, $strings[84], $app, "OK", "Information") })
-$office16_folder.Add_Click({
+}
+    office_uninstall = { Start-Process "ms-contact-support://smc-to-emerald/SARA-UninstallOffice"; $mb.Invoke($strings[84], $app, "OK", "Information") }
+    office16_folder = {
     if (Test-Path "$env:ProgramFiles\Microsoft Office") {
         if (!(Test-Path "$env:ProgramFiles\Microsoft Office\Office16")) {
-            New-Item -Path "$env:temp\$app" -ItemType Directory > $null
+            New-Item -Force -Path "$env:temp\$app" -ItemType Directory > $null
             $wc.DownloadFile('https://archive.org/download/office16_202502/Office16.zip', "$env:temp\$app\Office16.zip")
             Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[96])'; New-Item -Path '$env:ProgramFiles\Microsoft Office\Office16' -ItemType Directory; Set-Location '$env:temp\$app'; Expand-Archive .\Office16.zip -DestinationPath '$env:ProgramFiles\Microsoft Office\Office16'" -Verb RunAs -Wait
             $mb.Invoke("OK", $app, "OK", "Information")
         } else { $mb.Invoke($strings[87], $app, "OK", "Information") }
     } else { $mb.Invoke($strings[16].Replace("%p%", "Office"), $app, "OK", "Error") }
-})
-$clear_winkms.Add_Click({ Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[58])'; Set-Location $env:SystemRoot\System32; .\slmgr /upk; .\slmgr /cpky" -Verb RunAs })
-$sfc_scannow.Add_Click({ Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[53])'; Set-Location $env:SystemRoot\System32; .\sfc /scannow; .\Dism /Online /Cleanup-Image /RestoreHealth; Write-Host '$($strings[88])' .\chkdsk ${(Get-WmiObject Win32_OperatingSystem).SystemDrive} /b /x; .\shutdown /r /t 60 /c '$($strings[51])'; pause" -Verb RunAs })
-$otherproblem.Add_Click({
-    for ($j = 0; $j -lt 5; $j++) { $navInds[$j].BackColor = $C_SIDEBAR; $navBtns[$j].BackColor = $C_SIDEBAR; $navBtns[$j].ForeColor = $C_FG_DIM; $pages[$pageNames[$j]].Visible = $false }
-    $navInds[4].BackColor = $C_ACCENT; $navBtns[4].BackColor = [System.Drawing.Color]::FromArgb(36,36,48); $navBtns[4].ForeColor = $C_FG; $pages[$pageNames[4]].Visible = $true
-})
-
-# ===== INFO PAGE =====
-$ip = $pages[$pageNames[4]]
-$otxlogo = New-Object System.Windows.Forms.PictureBox -Property @{
-    Location = [System.Drawing.Point]::new(16, 16); Size = [System.Drawing.Size]::new(48, 48)
-    SizeMode = 'Zoom'; InitialImage = $null; ErrorImage = $null
 }
-$otxlogo.Add_LoadCompleted({
-    param($sender, $eventArgs)
-    if ($eventArgs.Error -or $eventArgs.Cancelled -or -not $sender.Image) { return }
-    $bitmap = [System.Drawing.Bitmap]::new($sender.Image, 32, 32)
-    try {
-        $handle = $bitmap.GetHicon()
-        try { $form.Icon = [System.Drawing.Icon]::FromHandle($handle).Clone() }
-        finally { [void][OTX.NativeWindow]::DestroyIcon($handle) }
-    } finally { $bitmap.Dispose() }
-})
-$ip.Controls.Add($otxlogo)
-
-$ip.Controls.Add((New-Lbl "$app  v2.1" 76 20 14 $C_FG))
-$ip.Controls.Add((New-Lbl "Windows activation & utility toolkit" 76 48 9 $C_FG_DIM))
-$ip.Controls.Add((New-Sep 16 78 400))
-
-$github = New-AccBtn "GitHub" 16 94 150 34
-$github.Add_Click({ Start-Process "https://github.com/olegeshtern/otx" })
-$getLatest = New-Btn "Get latest OTXTool" 176 94 220 34
-$getLatest.Add_Click({
+    clear_winkms = { Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[58])'; Set-Location $env:SystemRoot\System32; .\slmgr /upk; .\slmgr /cpky" -Verb RunAs }
+    sfc_scannow = { Start-Process powershell -ArgumentList "`$host.UI.RawUI.WindowTitle = '$app — $($strings[53])'; Set-Location $env:SystemRoot\System32; .\sfc /scannow; .\Dism /Online /Cleanup-Image /RestoreHealth; Write-Host '$($strings[88])' .\chkdsk ${(Get-WmiObject Win32_OperatingSystem).SystemDrive} /b /x; .\shutdown /r /t 60 /c '$($strings[51])'; pause" -Verb RunAs }
+    github = { Start-Process "https://github.com/olegeshtern/otx" }
+    getLatest = {
     $cmd = "irm $otxBase/OTXTool.ps1 | iex"
     [System.Windows.Forms.Clipboard]::SetText($cmd)
-    $mb.Invoke("Copied to clipboard:`n`n$cmd`n`nPaste in PowerShell.", $app, "OK", "Information")
-})
-$ip.Controls.Add($github); $ip.Controls.Add($getLatest)
-$ip.Controls.Add((New-Lbl ($strings[62]) 16 148 10 $C_FG))
+    $message = if ($PSUICulture -like 'ru*') { 'Команда запуска скопирована.' } else { 'Launch command copied.' }
+    $mb.Invoke($message, $app, 'OK', 'Information')
+}
+}
+$shellXaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="OTXTool" Width="1000" Height="700" MinWidth="460" MinHeight="340"
+        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Ground}" Foreground="{DynamicResource Ink}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+  <Window.Resources>
+    <Style x:Key="Control" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource ControlFill}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Rim}"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="12,8"/><Setter Property="MinHeight" Value="36"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Border Background="{TemplateBinding Background}" CornerRadius="8" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+          <Border x:Name="Wash" Background="{DynamicResource Hover}" CornerRadius="8" Opacity="0"/>
+          <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="True"/>
+          <Border x:Name="FocusRing" IsHitTestVisible="False" BorderBrush="{DynamicResource Accent}" CornerRadius="8" BorderThickness="2" Visibility="Hidden"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value=".65"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Control}"/>
+    <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource Control}">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource Quiet}">
+      <Setter Property="Width" Value="40"/><Setter Property="Height" Value="32"/><Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="10,8"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource Control}">
+      <Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="17,9"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Frame" Background="{DynamicResource Ground}">
+    <Rectangle IsHitTestVisible="False"><Rectangle.Fill>
+      <RadialGradientBrush Center=".1,.12" GradientOrigin=".1,.12" RadiusX=".78" RadiusY=".98">
+        <GradientStop Color="{DynamicResource Haze}" Offset="0"/><GradientStop Color="Transparent" Offset="1"/>
+      </RadialGradientBrush>
+    </Rectangle.Fill></Rectangle>
+    <Grid x:Name="Shell">
+      <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Margin="18,3,7,3">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+          <Button x:Name="Theme" Style="{StaticResource Caption}"/>
+          <Border Width="1" Height="15" Background="{DynamicResource Rim}" Margin="5,0"/>
+          <Button x:Name="Minimize" Style="{StaticResource Caption}"/><Button x:Name="Maximize" Style="{StaticResource Caption}"/><Button x:Name="Close" Style="{StaticResource Caption}"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Path Width="25" Height="21" Stretch="Uniform" Stroke="{DynamicResource Ink}" StrokeThickness="1.7" StrokeLineJoin="Round" Data="M2,15 L9,3 22,3 15,15 Z M5,19 L18,19 25,7"/>
+          <TextBlock Text="OTX" Margin="9,0,0,0" FontWeight="Bold" FontSize="17"/>
+        </StackPanel>
+      </DockPanel>
+      <Grid Grid.Row="1" Margin="8,0,8,8">
+        <Grid.ColumnDefinitions><ColumnDefinition x:Name="RailWidth" Width="200"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid Margin="3,0,8,0">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Grid Margin="0,14,0,0">
+            <StackPanel x:Name="Nav"/>
+            <Border x:Name="Indicator" Width="3" Height="18" CornerRadius="2" Background="{DynamicResource Accent}" VerticalAlignment="Top" HorizontalAlignment="Left" IsHitTestVisible="False">
+              <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+            </Border>
+          </Grid>
+          <TextBlock x:Name="RailFoot" Grid.Row="2" Text="OTXTool   /   3.0" Foreground="{DynamicResource Muted}" FontSize="12" Margin="12,10"/>
+        </Grid>
+        <Border Grid.Column="1" Margin="0,0,2,2" CornerRadius="16" Background="{DynamicResource Pane}" BorderBrush="{DynamicResource Rim}" BorderThickness="1">
+          <Border.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity=".10"/></Border.Effect>
+        </Border>
+        <Grid Grid.Column="1" Margin="1,1,3,3">
+          <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="PageBody" Margin="26,24,26,16">
+              <TextBlock x:Name="Heading" FontSize="32" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
+              <TextBlock x:Name="Intro" Margin="0,5,0,14" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+              <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch" Focusable="False"/>
+            </StackPanel>
+          </ScrollViewer>
+          <Border x:Name="SelectionBar" Grid.Row="1" Padding="16,10" BorderBrush="{DynamicResource Rim}" BorderThickness="0,1,0,0">
+            <DockPanel><Button x:Name="Run" DockPanel.Dock="Right" Margin="8,0,0,0" Style="{StaticResource Primary}" VerticalAlignment="Center"/>
+              <StackPanel VerticalAlignment="Center"><TextBlock x:Name="SelectionCaption" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                <TextBlock x:Name="Selection" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+            </DockPanel>
+          </Border>
+          <Border x:Name="Notice" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource NoticeFill}" BorderBrush="{DynamicResource Rim}" BorderThickness="0,1,0,0" Padding="14,8">
+            <DockPanel><Button x:Name="Dismiss" Style="{StaticResource Caption}" DockPanel.Dock="Right"/>
+              <ProgressBar x:Name="Busy" Width="26" Height="4" Margin="0,0,10,0" DockPanel.Dock="Left" Visibility="Collapsed"/>
+              <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="NoticeText" VerticalAlignment="Center" TextWrapping="Wrap"/></ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+    <Grid x:Name="Question" Background="#66000000" Visibility="Collapsed">
+      <Border MaxWidth="420" Margin="24" Padding="20" CornerRadius="14" VerticalAlignment="Center" Background="{DynamicResource Ground}" BorderBrush="{DynamicResource Rim}" BorderThickness="1">
+        <StackPanel><TextBlock x:Name="QuestionText" TextWrapping="Wrap" FontSize="16"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"><Button x:Name="No" Margin="0,0,6,0"/><Button x:Name="Yes" Style="{StaticResource Primary}"/></StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
+'@
+$window = [Windows.Markup.XamlReader]::Parse($shellXaml)
+$ui = @{}
+foreach ($name in [regex]::Matches($shellXaml, 'x:Name="(\w+)"')) {
+    $key = $name.Groups[1].Value
+    $ui[$key] = $window.FindName($key)
+}
+$ru = $PSUICulture -like 'ru*'
+function L([string]$r, [string]$e) { if ($ru) { $r } else { $e } }
 
-# ===== SHOW FORM WITH FADE-IN =====
-$fadeTimer = New-Object System.Windows.Forms.Timer -Property @{ Interval = 12 }
-$fadeTimer.Add_Tick({
-    $form.Opacity = [Math]::Min(1.0, $form.Opacity + 0.08)
-    if ($form.Opacity -ge 1.0) { $form.Opacity = 1.0; $fadeTimer.Stop() }
+# One SVG path per glyph, in a 24-unit view box. WPF draws the vectors at the current DPI.
+[xml]$sprite = @'
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <path id="key" d="M14 4 A6 6 0 1 1 12 15 L7 20 H3 V16 L9 10 A6 6 0 0 1 14 4 M16 8 L17 8"/>
+  <path id="download" d="M12 3 V15 M7 10 L12 15 17 10 M4 16 V20 H20 V16"/>
+  <path id="tools" d="M4 6 H12 M17 6 H20 M4 12 H7 M12 12 H20 M4 18 H14 M19 18 H20 M14 3 V9 M9 9 V15 M16 15 V21"/>
+  <path id="repair" d="M14 3 A6 6 0 0 0 8 11 L3 16 A3 3 0 0 0 7 20 L13 14 A6 6 0 0 0 21 7 L17 10 14 7 17 3 Z"/>
+  <path id="info" d="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 11 V16 M12 7 V8"/>
+  <path id="theme" d="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 3 V21"/>
+  <path id="min" d="M5 12 H19"/><path id="max" d="M5 5 H19 V19 H5 Z"/><path id="restore" d="M8 5 H19 V16 M5 8 H16 V19 H5 Z"/>
+  <path id="close" d="M5 5 L19 19 M19 5 L5 19"/>
+  <path id="disc" d="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M14 12 A2 2 0 1 1 10 12 A2 2 0 1 1 14 12"/>
+  <path id="windows" d="M3 5 L10 4 V11 H3 Z M13 4 L21 3 V11 H13 Z M3 14 H10 V20 L3 19 Z M13 14 H21 V21 L13 20 Z"/>
+  <path id="office" d="M6 3 H15 L19 7 V21 H6 Z M14 3 V8 H19 M9 12 H16 M9 16 H15"/>
+  <path id="apps" d="M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"/>
+  <path id="arrow" d="M5 12 H19 M13 6 L19 12 13 18"/>
+  <path id="code" d="M8 6 L2 12 8 18 M16 6 L22 12 16 18 M14 3 L10 21"/>
+  <path id="copy" d="M8 8 H20 V21 H8 Z M4 16 V3 H16"/>
+  <path id="check" d="M4 12 L9 17 20 6"/>
+</svg>
+'@
+$geometry = @{}
+foreach ($glyph in $sprite.svg.path) {
+    $data = [Windows.Media.Geometry]::Parse($glyph.d)
+    $data.Freeze()
+    $geometry[$glyph.id] = $data
+}
+function New-Glyph($id, $size = 18) {
+    $path = [Windows.Shapes.Path]::new()
+    $path.Data = $geometry[$id]
+    $path.Width = $size; $path.Height = $size; $path.Stretch = 'Uniform'
+    $path.StrokeThickness = 1.6; $path.StrokeLineJoin = 'Round'
+    $path.StrokeStartLineCap = 'Round'; $path.StrokeEndLineCap = 'Round'
+    $path.SetResourceReference([Windows.Shapes.Shape]::StrokeProperty, 'Ink')
+    return $path
+}
+function Set-AccessibleName($control, $label) {
+    [Windows.Automation.AutomationProperties]::SetName($control, $label)
+}
+function Set-GlyphButton($button, $icon, $label) {
+    $button.Content = New-Glyph $icon 15
+    $button.ToolTip = $label
+    Set-AccessibleName $button $label
+}
+function New-Copy($label, $size = 14) {
+    $text = [Windows.Controls.TextBlock]::new()
+    $text.Text = $label; $text.FontSize = $size; $text.TextWrapping = 'Wrap'
+    $text.VerticalAlignment = 'Center'
+    return $text
+}
+$state = @{
+    Page = -1; Product = 'Win10'; CurrentChoice = $null; Job = $null; Question = $null
+    Theme = 'Dark'; ThemePath = 'HKCU:\Software\OTXTool'; Compact = $false
+    Pages = @(); Nav = @(); NavLabels = @(); Grids = @(); Commands = @{}; Choices = @{}
+    Messages = [Collections.Concurrent.ConcurrentQueue[object]]::new()
+}
+function Set-Theme($mode) {
+    $colors = if ($mode -eq 'Dark') {
+        @{ Ground='#FF191F25'; Ink='#FFF1F6F5'; Muted='#FFB0C0C2'; Pane='#CB273036'; Rim='#426F8286'; ControlFill='#A8344046'; Hover='#447D9D9F'; Accent='#FFA4DBCB'; OnAccent='#FF112B26'; NoticeFill='#EC303C41'; Selected='#80495F60'; ErrorInk='#FFFFB5AE'; Haze='#AC405754' }
+    } else {
+        @{ Ground='#FFF1F4F2'; Ink='#FF192824'; Muted='#FF47605B'; Pane='#CFFBFCFB'; Rim='#506C827D'; ControlFill='#CEFFFFFF'; Hover='#4D91ABA4'; Accent='#FF245F53'; OnAccent='#FFFFFFFF'; NoticeFill='#F1E5EFEB'; Selected='#C0D6E8E1'; ErrorInk='#FF9A2C22'; Haze='#AAC2D8D1' }
+    }
+    if ([Windows.SystemParameters]::HighContrast) {
+        $colors.Ground = [Windows.SystemColors]::WindowColor.ToString()
+        $colors.Ink = [Windows.SystemColors]::WindowTextColor.ToString()
+        $colors.OnAccent = [Windows.SystemColors]::HighlightTextColor.ToString()
+        $colors.Accent = [Windows.SystemColors]::HighlightColor.ToString()
+        foreach ($k in 'ControlFill','Pane','NoticeFill','Selected') { $colors[$k]=$colors.Ground }
+        foreach ($k in 'Rim','Muted','ErrorInk') { $colors[$k]=$colors.Ink }
+        $colors.Haze='Transparent'
+    }
+    foreach ($entry in $colors.GetEnumerator()) {
+        $color = [Windows.Media.ColorConverter]::ConvertFromString($entry.Value)
+        if ($entry.Key -eq 'Haze') { $window.Resources['Haze'] = $color; continue }
+        $brush = [Windows.Media.SolidColorBrush]::new($color); $brush.Freeze()
+        $window.Resources[$entry.Key] = $brush
+    }
+    $state.Theme = $mode
+    Set-GlyphButton $ui.Theme theme $(if ($mode -eq 'Dark') { L 'Светлая тема' 'Light theme' } else { L 'Тёмная тема' 'Dark theme' })
+}
+$pref = Get-ItemProperty $state.ThemePath -Name Theme -ErrorAction SilentlyContinue
+if ($pref.Theme -in 'Light','Dark') { Set-Theme $pref.Theme }
+else {
+    $system = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue
+    Set-Theme $(if ($system -and $system.AppsUseLightTheme -eq 1) { 'Light' } else { 'Dark' })
+}
+$ui.Theme.Add_Click({
+    Set-Theme $(if ($state.Theme -eq 'Dark') { 'Light' } else { 'Dark' })
+    Set-Backdrop
+    try {
+        $null = New-Item $state.ThemePath -Force -ErrorAction Stop
+        Set-ItemProperty $state.ThemePath -Name Theme -Value $state.Theme -ErrorAction Stop
+    } catch { Show-Notice $_.Exception.Message 'Error' }
 })
-$form.Add_Shown({
-    $fadeTimer.Start()
-    $otxlogo.LoadAsync("$otxBase/222222.png")
-    foreach ($picture in $troubleshootingPictures) { $picture.LoadAsync($picture.Tag) }
+Set-GlyphButton $ui.Minimize min (L 'Свернуть' 'Minimize')
+Set-GlyphButton $ui.Maximize max (L 'Развернуть' 'Maximize')
+Set-GlyphButton $ui.Close close (L 'Закрыть' 'Close')
+Set-GlyphButton $ui.Dismiss close (L 'Скрыть уведомление' 'Dismiss notification')
+$ui.Minimize.Add_Click({ [Windows.SystemCommands]::MinimizeWindow($window) })
+$ui.Maximize.Add_Click({
+    if ($window.WindowState -eq 'Maximized') { [Windows.SystemCommands]::RestoreWindow($window) }
+    else { [Windows.SystemCommands]::MaximizeWindow($window) }
 })
-$consoleHandle = [OTX.NativeWindow]::GetConsoleWindow()
-$consoleWasVisible = [OTX.NativeWindow]::ShowWindow($consoleHandle, 0)
-try { [void]$form.ShowDialog() }
-finally {
-    if ($consoleWasVisible) { [void][OTX.NativeWindow]::ShowWindow($consoleHandle, 5) }
-    $fadeTimer.Dispose()
-    $stimer.Dispose()
-    $form.Dispose()
-    $hidden.Dispose()
-    $wc.Dispose()
+$window.Add_StateChanged({
+    if ($window.WindowState -eq 'Maximized') {
+        $ui.Frame.Margin = [Windows.Thickness]::new(7)
+        Set-GlyphButton $ui.Maximize restore (L 'Восстановить размер' 'Restore window')
+    } else {
+        $ui.Frame.Margin = [Windows.Thickness]::new(0)
+        Set-GlyphButton $ui.Maximize max (L 'Развернуть' 'Maximize')
+    }
+})
+$ui.Close.Add_Click({ $window.Close() })
+
+$pageTitles = @((L 'Активация' 'Activation'), (L 'Загрузки' 'Downloads'), (L 'Инструменты' 'Tools'), (L 'Диагностика' 'Troubleshooting'), (L 'О программе' 'About'))
+$intros = @(
+    (L 'Выберите продукт и способ активации.' 'Choose a product and an activation method.'),
+    (L 'Образы Windows и установщики Office.' 'Windows images and Office installers.'),
+    (L 'Настройка Windows, драйверов и приложений.' 'Manage Windows, drivers and applications.'),
+    (L 'Восстановление Office и проверка системных файлов.' 'Repair Office and check Windows system files.'),
+    (L 'OTXTool для Windows' 'OTXTool for Windows')
+)
+$navIcons = 'key','download','tools','repair','info'
+function Animate-Value($target, $property, [double]$from, [double]$to) {
+    $target.BeginAnimation($property, $null)
+    $target.SetValue($property, $to)
+    if (![Windows.SystemParameters]::ClientAreaAnimation -or [Windows.SystemParameters]::HighContrast -or $from -eq $to) { return }
+    $animation = [Windows.Media.Animation.DoubleAnimation]::new($from, $to, [Windows.Duration]::new([timespan]::FromMilliseconds(190)))
+    $animation.EasingFunction = [Windows.Media.Animation.QuadraticEase]::new()
+    $animation.EasingFunction.EasingMode = 'EaseOut'
+    $animation.FillBehavior = 'Stop'
+    $target.BeginAnimation($property, $animation)
+}
+function Set-Page([int]$index) {
+    if ($state.Page -eq $index) { return }
+    if ($state.Page -ge 0) { $state.Nav[$state.Page].Background = [Windows.Media.Brushes]::Transparent }
+    $state.Page = $index
+    $state.Nav[$index].SetResourceReference([Windows.Controls.Control]::BackgroundProperty, 'Selected')
+    $ui.Heading.Text = $pageTitles[$index]; $ui.Intro.Text = $intros[$index]
+    $ui.PageHost.Content = $state.Pages[$index]
+    $ui.SelectionBar.Visibility = if ($index -eq 0) { 'Visible' } else { 'Collapsed' }
+    $ui.Scroller.ScrollToHome()
+    $translate = $ui.Indicator.RenderTransform
+    Animate-Value $translate ([Windows.Media.TranslateTransform]::YProperty) $translate.Y (13 + 46 * $index)
+    Animate-Value $ui.PageBody ([Windows.UIElement]::OpacityProperty) .40 1
+}
+for ($i=0; $i -lt $pageTitles.Count; $i++) {
+    $page = [Windows.Controls.StackPanel]::new()
+    $state.Pages += $page
+    $button = [Windows.Controls.Button]::new(); $button.Style = $window.FindResource('Quiet')
+    $button.Tag = $i; $button.Margin = [Windows.Thickness]::new(6,0,0,4); $button.Height = 42
+    $button.ToolTip = $pageTitles[$i]; Set-AccessibleName $button $pageTitles[$i]
+    $row = [Windows.Controls.DockPanel]::new(); $glyph = New-Glyph $navIcons[$i]
+    $glyph.Margin = [Windows.Thickness]::new(0,0,10,0)
+    $label = New-Copy $pageTitles[$i]
+    [void]$row.Children.Add($glyph); [void]$row.Children.Add($label); $button.Content = $row
+    $state.Nav += $button; $state.NavLabels += $label
+    $button.Add_Click({ param($sender,$eventArgs) Set-Page $sender.Tag })
+    [void]$ui.Nav.Children.Add($button)
+}
+function New-Group($page, $title, $glyph, $maxColumns = 3) {
+    $header = [Windows.Controls.StackPanel]::new()
+    $header.Orientation = 'Horizontal'; $header.Margin = [Windows.Thickness]::new(1,13,0,6)
+    $icon = New-Glyph $glyph 16; $icon.Margin = [Windows.Thickness]::new(0,0,8,0)
+    [void]$header.Children.Add($icon)
+    $label = New-Copy $title 16; $label.FontWeight = 'SemiBold'
+    [void]$header.Children.Add($label); [void]$page.Children.Add($header)
+    $grid = [Windows.Controls.Primitives.UniformGrid]::new()
+    $grid.Tag = $maxColumns; $grid.Columns = $maxColumns
+    [void]$page.Children.Add($grid); $state.Grids += $grid
+    return $grid
+}
+function New-Command($group, $id, $title, $hint = '') {
+    $button = [Windows.Controls.Button]::new()
+    $button.Content = New-Copy $title
+    Set-AccessibleName $button $title
+    $button.Tag = $id; $button.Margin = [Windows.Thickness]::new(0,0,6,6)
+    if ($hint) { $button.ToolTip = $hint }
+    [void]$group.Children.Add($button); $state.Commands[$id] = $button
+    $button.Add_Click({ param($sender,$eventArgs) Invoke-UiCommand $sender.Tag })
+    return $button
+}
+function Select-Product($id) {
+    if ($state.CurrentChoice) {
+        $state.CurrentChoice.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'ControlFill')
+        $state.CurrentChoice.SetResourceReference([Windows.Controls.Control]::BorderBrushProperty,'Rim')
+        $state.CurrentChoice.Content.Children[0].Visibility = 'Hidden'
+    }
+    $button = $state.Choices[$id]
+    $button.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'Selected')
+    $button.SetResourceReference([Windows.Controls.Control]::BorderBrushProperty,'Accent')
+    $button.Content.Children[0].Visibility = 'Visible'
+    $state.Product = $id; $state.CurrentChoice = $button
+    $ui.Selection.Text = $button.Content.Children[1].Text
+    $ui.Selection.ToolTip = $button.ToolTip
+}
+function Add-Choice($group, $id, $title, $hint = '') {
+    $button = [Windows.Controls.Button]::new()
+    $button.Tag = $id; $button.Margin = [Windows.Thickness]::new(0,0,6,6)
+    $row = [Windows.Controls.DockPanel]::new()
+    $check = New-Glyph check 12; $check.Margin = [Windows.Thickness]::new(0,0,7,0); $check.Visibility = 'Hidden'
+    [void]$row.Children.Add($check); [void]$row.Children.Add((New-Copy $title))
+    $button.Content = $row; $button.ToolTip = $hint; Set-AccessibleName $button $title
+    $state.Choices[$id] = $button; [void]$group.Children.Add($button)
+    $button.Add_Click({ param($sender,$eventArgs) Select-Product $sender.Tag })
+}
+
+$page = $state.Pages[0]
+$group = New-Group $page 'Windows' windows
+Add-Choice $group 'Win10' 'Windows 10 / 11 · HWID' $strings[5]
+Add-Choice $group 'WinKM' 'Windows 10 / 11 · KMS' $strings[97]
+Add-Choice $group 'ConvertEvaluationToFull' 'LTSC Evaluation → LTSC' $strings[6]
+Add-Choice $group 'WinServer' 'Windows Server' $strings[7]
+$group = New-Group $page 'Microsoft Office' office
+foreach ($version in '365','2024','2021','2019','2016','2013') {
+    $product = "Office $version"
+    $hint = if ($version -eq '2013') { $strings[12] } else { $strings[9].Split([Environment]::NewLine.ToCharArray())[0].Replace('%v%',$version) }
+    Add-Choice $group $product $product $hint
+}
+Add-Choice $group OfficeVisio 'Visio 2016–2021' ($strings[8].Replace('%p%', 'Visio'))
+Add-Choice $group OfficeProject 'Project 2016–2021' ($strings[8].Replace('%p%', 'Project'))
+$group = New-Group $page (L 'Приложения и сеть' 'Applications and network') apps
+Add-Choice $group 'Prism Launcher' 'Prism Launcher' $strings[13]
+Add-Choice $group 'TL' 'TL' $strings[14]
+Add-Choice $group 'MobaXterm' 'MobaXterm'
+Add-Choice $group 'ChangeDNS' $strings[104] $strings[105]
+$ui.Run.Content = New-Copy (L 'Выполнить' 'Run action')
+$ui.SelectionCaption.Text = L 'Выбрано' 'Selection'
+$state.Commands.Act = $ui.Run
+$ui.Run.Add_Click({ Invoke-UiCommand 'Act' })
+Select-Product Win10
+
+$page = $state.Pages[1]
+$group = New-Group $page 'Windows' windows
+foreach ($item in @(
+    @('DlWin11','Windows 11'), @('DlWin10','Windows 10'), @('DlWin81','Windows 8.1'),
+    @('DlWin11Ltsc','Windows 11 LTSC 2024'), @('DlWin10Ltsc','Windows 10 LTSC 2021')
+)) { $null = New-Command $group $item[0] $item[1] }
+$group = New-Group $page 'Windows Server' disc
+foreach ($year in '2025','2022','2019','2016','2012') {
+    $edition = if ($year -eq '2012') { '2012 R2' } else { $year }
+    $null = New-Command $group "DlServer$year" "Server $edition"
+}
+$group = New-Group $page 'Microsoft Office' office 2
+foreach ($version in '2024','2021','2019','2016','2013') {
+    $null = New-Command $group "DlOffice${version}Installer" "Office $version · $(L 'Установщик' 'Installer')" $strings[20]
+    $null = New-Command $group "DlOffice${version}ISO" "Office $version · ISO" $strings[21]
+}
+$null = New-Command $group DlVisio2024 'Visio 2024 · ISO' $strings[21]
+$null = New-Command $group DlProject2024 'Project 2024 · ISO' $strings[21]
+$group = New-Group $page (L 'Запись образов' 'Write an image') download 2
+$null = New-Command $group rufus Rufus $strings[24]
+
+$page = $state.Pages[2]
+$group = New-Group $page 'Windows' windows 2
+foreach ($item in @(
+    @('winwifipassman',29,30), @('explorerext',31,99), @('driversbackup',34,35),
+    @('driversrestore',36,45), @('edgeuninstall',37,101), @('delspyfiles',38,39)
+)) { $null = New-Command $group $item[0] $strings[$item[1]] $strings[$item[2]] }
+$val = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' -Name HideFileExt -ErrorAction SilentlyContinue
+if ($val -and $val.HideFileExt -eq 0) { $state.Commands.explorerext.Visibility = 'Collapsed' }
+if (!(Test-Path "$env:SystemRoot\System32\CompatTelRunner.exe") -and !(Test-Path "$env:SystemRoot\System32\wsqmcons.exe")) { $state.Commands.delspyfiles.Visibility = 'Collapsed' }
+$group = New-Group $page (L 'Приложения и сеть' 'Applications and network') apps 2
+$null = New-Command $group winget ($strings[32] + 'winget') $strings[100]
+$null = New-Command $group store ($strings[32] + 'Microsoft Store') $strings[33]
+$null = New-Command $group spicetify $strings[40] $strings[41]
+$null = New-Command $group edit_hosts $strings[42] $strings[43]
+
+$page = $state.Pages[3]
+$group = New-Group $page 'Microsoft Office' office 2
+$null = New-Command $group clear_office16 $strings[46] $strings[47]
+$null = New-Command $group office_uninstall $strings[48] $strings[102]
+$null = New-Command $group office16_folder $strings[52] $strings[103]
+$group = New-Group $page 'Windows' windows 2
+$null = New-Command $group clear_winkms $strings[49]
+$null = New-Command $group sfc_scannow $strings[50] 'SFC · DISM · CHKDSK'
+$group = New-Group $page (L 'Поддержка' 'Support') info 2
+$null = New-Command $group otherproblem $strings[54] $strings[55]
+
+$page = $state.Pages[4]
+$group = New-Group $page (L 'Проект' 'Project') code 2
+$null = New-Command $group github 'GitHub · olegeshtern/otx'
+$group = New-Group $page (L 'Запуск из PowerShell' 'Launch from PowerShell') copy 1
+$launchText = New-Copy "irm $otxBase/OTXTool.ps1 | iex"
+$launchText.FontFamily = [Windows.Media.FontFamily]::new('Cascadia Mono, Consolas')
+$launchText.Margin = [Windows.Thickness]::new(0,6,0,10)
+[void]$group.Children.Add($launchText)
+$null = New-Command $group getLatest (L 'Скопировать команду запуска' 'Copy launch command')
+
+function Update-Layout {
+    $compact = $window.ActualWidth -lt 790
+    $ui.RailWidth.Width = [Windows.GridLength]::new($(if ($compact) { 64 } else { 190 }))
+    $visibility = if ($compact) { 'Collapsed' } else { 'Visible' }
+    foreach ($label in $state.NavLabels) { $label.Visibility = $visibility }
+    $ui.RailFoot.Visibility = $visibility
+    $inset = if ($compact) { 14 } else { 26 }
+    $ui.PageBody.Margin = [Windows.Thickness]::new($inset,18,$inset,12)
+    $available = $window.ActualWidth - $ui.RailWidth.Width.Value - 42 - (2 * $inset)
+    foreach ($grid in $state.Grids) {
+        $columns = [Math]::Max(1,[Math]::Min([int]$grid.Tag,[int][Math]::Floor($available / 182)))
+        if ($grid.Columns -ne $columns) { $grid.Columns = $columns }
+    }
+}
+$window.Add_SizeChanged({ Update-Layout })
+
+# The worker owns the legacy handlers and native folder picker. It never touches WPF controls.
+$workerSetup = {
+    param($context, $product, $helpers)
+    foreach ($entry in $context.GetEnumerator()) { Set-Variable -Name $entry.Key -Value $entry.Value }
+    $script:selectedProduct = $product
+    $ErrorActionPreference = 'Stop'
+    Add-Type -AssemblyName System.Windows.Forms
+    $wc = [Net.WebClient]::new()
+    $mb = {
+        param($message, $title, $buttons, $kind)
+        $item = @{ Text = [string]$message; Kind = $kind; Reply = 'No'; Signal = $null }
+        if ($buttons -eq 'YesNo') { $item.Signal = [Threading.ManualResetEventSlim]::new($false) }
+        $messages.Enqueue($item)
+        if ($item.Signal) {
+            try { $item.Signal.Wait(); return $item.Reply }
+            finally { $item.Signal.Dispose() }
+        }
+    }
+    . ([scriptblock]::Create($helpers))
+}
+$context = @{
+    app=$app; strings=$strings; paths=$paths; activators=$activators; gstrings=$gstrings
+    otxBase=$otxBase; upstreamBase=$upstreamBase; messages=$state.Messages
+}
+function Show-Notice($text, $kind = 'Information') {
+    $ui.NoticeText.Text = $text
+    $ui.NoticeText.SetResourceReference([Windows.Controls.TextBlock]::ForegroundProperty, $(if ($kind -eq 'Error') { 'ErrorInk' } else { 'Ink' }))
+    $ui.Notice.Visibility = 'Visible'
+    $ui.Busy.Visibility = if ($kind -eq 'Busy') { 'Visible' } else { 'Collapsed' }
+    $ui.Busy.IsIndeterminate = $kind -eq 'Busy'
+    $ui.Dismiss.Visibility = if ($kind -eq 'Busy') { 'Collapsed' } else { 'Visible' }
+}
+function Answer-Question($answer) {
+    $item = $state.Question
+    if (!$item) { return }
+    $state.Question = $null
+    $item.Reply = $answer; $item.Signal.Set()
+    $ui.Question.Visibility = 'Collapsed'; $ui.Shell.IsEnabled = $true
+    [void]$state.Nav[$state.Page].Focus()
+}
+$ui.Yes.Content = L 'Да' 'Yes'; $ui.No.Content = L 'Нет' 'No'
+$ui.Yes.Add_Click({ Answer-Question 'Yes' }); $ui.No.Add_Click({ Answer-Question 'No' })
+$ui.Dismiss.Add_Click({ $ui.Notice.Visibility = 'Collapsed' })
+$window.Add_PreviewKeyDown({
+    param($sender,$eventArgs)
+    if ($eventArgs.Key -eq 'Escape' -and $state.Question) { Answer-Question 'No'; $eventArgs.Handled = $true }
+})
+function Invoke-UiCommand($id) {
+    if ($id -eq 'otherproblem') { Set-Page 4; return }
+    if ($state.Job) { return }
+    $pipeline = $null; $space = $null
+    try {
+        $space = [runspacefactory]::CreateRunspace()
+        $space.ApartmentState = 'STA'; $space.ThreadOptions = 'ReuseThread'; $space.Open()
+        $pipeline = [powershell]::Create()
+        $pipeline.Runspace = $space
+        [void]$pipeline.AddScript($workerSetup.ToString()).AddArgument($context).AddArgument($state.Product).AddArgument($actionHelpers.ToString())
+        [void]$pipeline.AddStatement().AddScript($actions[$id].ToString())
+        $handle = $pipeline.BeginInvoke()
+        $state.Job = @{ Id=$id; Pipeline=$pipeline; Space=$space; Handle=$handle; Notified=$false }
+        $ui.PageHost.IsEnabled = $false; $ui.Run.IsEnabled = $false
+        $name = [Windows.Automation.AutomationProperties]::GetName($state.Commands[$id])
+        if ($id -eq 'Act') { $name = $ui.Selection.Text }
+        Show-Notice ((L 'Выполняется' 'Running') + ' · ' + $name) 'Busy'
+        $poll.Start()
+    } catch {
+        if ($pipeline) { $pipeline.Dispose() }
+        if ($space) { $space.Dispose() }
+        Show-Notice $_.Exception.Message 'Error'
+    }
+}
+function Receive-WorkerMessages {
+    $item = $null
+    while ($state.Messages.TryDequeue([ref]$item)) {
+        if ($item.Signal) {
+            if ($state.ClosePending) { $item.Reply = 'No'; $item.Signal.Set(); continue }
+            $state.Question = $item
+            $ui.QuestionText.Text = $item.Text; $ui.Question.Visibility = 'Visible'
+            $ui.Shell.IsEnabled = $false; [void]$ui.No.Focus()
+            return
+        }
+        Show-Notice $item.Text $item.Kind
+        $state.Job.Notified = $true
+    }
+}
+$poll = [Windows.Threading.DispatcherTimer]::new()
+$poll.Interval = [timespan]::FromMilliseconds(75)
+$poll.Add_Tick({
+    $job = $state.Job
+    if (!$job) { $poll.Stop(); return }
+    Receive-WorkerMessages
+    if (!$job.Handle.IsCompleted) { return }
+    $poll.Stop()
+    try {
+        $null = $job.Pipeline.EndInvoke($job.Handle)
+        Receive-WorkerMessages
+        if ($job.Pipeline.HadErrors) { throw $job.Pipeline.Streams.Error[0] }
+        if ($job.Id -eq 'explorerext') { $state.Commands.explorerext.Visibility = 'Collapsed' }
+        if (!$job.Notified) { Show-Notice (L 'Команда выполнена в OTX.' 'OTX finished handling the command.') }
+    } catch { Show-Notice $_.Exception.GetBaseException().Message 'Error' }
+    finally {
+        $job.Pipeline.Dispose(); $job.Space.Dispose(); $state.Job = $null
+        $ui.PageHost.IsEnabled = $true; $ui.Run.IsEnabled = $true
+    }
+    if ($state.ClosePending) { $window.Close() }
+})
+$window.Add_Closing({
+    param($sender,$eventArgs)
+    if ($state.Job) {
+        $eventArgs.Cancel = $true; $state.ClosePending = $true
+        if ($state.Question) { Answer-Question 'No' }
+        if (!$state.Stopping) {
+            $state.Stopping = $true
+            $null = $state.Job.Pipeline.BeginStop($null,$null)
+            Show-Notice (L 'Закрытие окна…' 'Closing the window…') 'Busy'
+        }
+    }
+})
+
+# DWM supplies the desktop blur on Windows 11. The same layout uses tinted layers elsewhere.
+function Set-Backdrop {
+    if (!$state.Hwnd -or [Windows.SystemParameters]::HighContrast) { return }
+    try {
+        $dark = [int]($state.Theme -eq 'Dark')
+        [void][OTX.GlassWindow]::DwmSetWindowAttribute($state.Hwnd,20,[ref]$dark,4)
+        $acrylic = 3
+        if ([OTX.GlassWindow]::DwmSetWindowAttribute($state.Hwnd,38,[ref]$acrylic,4) -eq 0) {
+            $chrome = [Windows.Shell.WindowChrome]::GetWindowChrome($window)
+            $chrome.GlassFrameThickness = [Windows.Thickness]::new(-1)
+            $window.Background = [Windows.Media.Brushes]::Transparent
+            $source = [Windows.Interop.HwndSource]::FromHwnd($state.Hwnd)
+            $source.CompositionTarget.BackgroundColor = [Windows.Media.Colors]::Transparent
+            $rgb = $window.Resources['Ground'].Color
+            $tint = [Windows.Media.Color]::FromArgb(190,$rgb.R,$rgb.G,$rgb.B)
+            $ui.Frame.Background = [Windows.Media.SolidColorBrush]::new($tint)
+        }
+    } catch { $ui.Frame.SetResourceReference([Windows.Controls.Panel]::BackgroundProperty, 'Ground') }
+}
+$window.Add_SourceInitialized({
+    $state.Hwnd = [Windows.Interop.WindowInteropHelper]::new($window).Handle
+    Set-Backdrop
+})
+$work = [Windows.SystemParameters]::WorkArea
+$window.MinWidth = [Math]::Min($window.MinWidth, $work.Width)
+$window.MinHeight = [Math]::Min($window.MinHeight, $work.Height)
+$window.Width = [Math]::Min($window.Width, $work.Width)
+$window.Height = [Math]::Min($window.Height, $work.Height)
+Set-Page 0
+try { [void]$window.ShowDialog() }
+finally { $poll.Stop() }
+
 }

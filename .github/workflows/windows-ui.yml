@@ -1,0 +1,29 @@
+name: Windows UI
+on:
+  push:
+    paths:
+      - OTXTool.ps1
+      - tests/Workspace.Smoke.ps1
+      - .github/workflows/windows-ui.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        culture: [ru-RU, en-US]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Exercise WPF workspace
+        shell: powershell
+        run: ./tests/Workspace.Smoke.ps1 -Culture ${{ matrix.culture }} -OutputPath $env:RUNNER_TEMP
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workspace-${{ matrix.culture }}
+          path: ${{ runner.temp }}/${{ matrix.culture }}-*.png
+          if-no-files-found: ignore
