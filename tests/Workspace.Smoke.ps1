@@ -32,7 +32,25 @@ $fixture = {
             if ($state.Question) { Click $ui.Yes }
             Start-Sleep -Milliseconds 10
         }
-        Assert (!$state.Job) 'Worker timed out'
+        if ($state.Job) {
+            $job = $state.Job
+            $completed = $job.Handle.IsCompleted
+            $pipelineState = $job.Pipeline.InvocationStateInfo.State
+            $reason = $job.Pipeline.InvocationStateInfo.Reason
+            $errors = @($job.Pipeline.Streams.Error | ForEach-Object { $_.ToString() })
+            $output = @($job.Pipeline.Output | ForEach-Object { $_.ToString() })
+            Write-Host "Worker timeout: handle=$completed state=$pipelineState id=$($job.Id)"
+            Write-Host "Worker reason: $reason"
+            foreach ($errorRecord in $errors) { Write-Host "Worker error: $errorRecord" }
+            foreach ($outputRecord in $output) { Write-Host "Worker output: $outputRecord" }
+            try {
+                $stopTask = $job.Pipeline.BeginStop($null,$null)
+                $null = $stopTask.AsyncWaitHandle.WaitOne(1500)
+            } catch { Write-Host "Worker stop: $($_.Exception.Message)" }
+            $job.Pipeline.Dispose(); $job.Space.Dispose(); $state.Job = $null
+            $ui.PageHost.IsEnabled = $true; $ui.Run.IsEnabled = $true
+            throw "Worker timed out: handle=$completed state=$pipelineState id=$($job.Id)"
+        }
     }
     function Check-Labels($element) {
         if ($element -is [Windows.Controls.TextBlock] -and $element.IsVisible -and $element.ActualWidth -gt 0) {
@@ -101,7 +119,12 @@ $fixture = {
         }
         Write-Host "Testing command dispatch"
         foreach ($id in $actions.Keys) {
-            Click $state.Commands[$id]; Wait-JobUi
+            Click $state.Commands[$id]
+            if ($id -eq 'otherproblem') {
+                Assert ($state.Page -eq 4) 'Support route'
+                continue
+            }
+            Wait-JobUi
             $received = ''; Assert ($context.probe.TryDequeue([ref]$received) -and $received -eq $id) "Command $id / $($ui.NoticeText.Text)"
         }
         $actions.github = {

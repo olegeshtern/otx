@@ -10,9 +10,8 @@ if (-not ('OTX.GlassWindow' -as [type])) {
 '@
 }
 
-$dlBase = 'https://more-off.ru/dl'
 $otxBase = 'https://raw.githubusercontent.com/olegeshtern/otx/main'
-$upstreamBase = 'https://raw.githubusercontent.com/ImMALWARE/MalwTool/main'
+$dlBase = $otxBase
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $app = 'OTXTool'
@@ -44,7 +43,7 @@ if ($PSUICulture -eq "ru-RU") {
     " Следуйте инструкциям $app после запуска установщика.",
     "Не рекомендуется, устаревшая версия. ",
     "инструмент для записи ISO образов на флешку",
-    "Не удалось получить прямую ссылку. Открыть страницу MalwTool с резервными образами?",
+    "Не удалось получить ссылку. Открыть репозиторий OTX на GitHub?",
     "Скачанному файлу нужно будет дописать формат .iso!",
     "рекомендуется",
     'Для онлайн-установки нужно обойти гео-ограничения. Для этого: запустите exe-файл, дождитесь ошибки "Сбой установки", нажмите "Да" в этом окне. После этого перезапустите файл установщика!',
@@ -151,7 +150,7 @@ if ($PSUICulture -eq "ru-RU") {
     " Follow the instructions of $app after starting the installer.",
     "Not recommended, outdated version. ",
     "tool for writing ISO images to a flash drive",
-    "The direct link is unavailable. Open the MalwTool page with alternative downloads?",
+    "Could not get the link. Open the OTX GitHub repository?",
     "Downloaded file needs to be appended with .iso!",
     "recommended",
     'To install online, you need to bypass geo-restrictions. To do this: run the exe-file, wait for the "Command not supported" error, click "Yes" in this window. After this, restart the installer file!',
@@ -258,7 +257,7 @@ function bypass_office_geoblock {
 
 function Open-WindowsDownload($version) {
     try {
-        $products = Invoke-RestMethod "$upstreamBase/windl.json" -TimeoutSec 15 -ErrorAction Stop
+        $products = Invoke-RestMethod "$otxBase/windl.json" -TimeoutSec 15 -ErrorAction Stop
         $ids = $products.$version
         $languageIndex = if ($PSUICulture -eq 'ru-RU') { 1 } else { 2 }
         $response = Invoke-RestMethod "https://api.gravesoft.dev/msdl/proxy?product_id=$($ids[0])&sku_id=$($ids[$languageIndex])" -TimeoutSec 20 -ErrorAction Stop
@@ -268,7 +267,7 @@ function Open-WindowsDownload($version) {
         Start-Process $link -ErrorAction Stop
     } catch {
         if ($mb.Invoke($strings[25], $app, 'YesNo', 'Warning') -eq 'Yes') {
-            Start-Process 'https://malw.link/apps/malwtool'
+            Start-Process 'https://github.com/olegeshtern/otx'
         }
     }
 }
@@ -319,8 +318,7 @@ $actions = @{
         default {
             if ($paths[$prod] -and -not (check_path $paths[$prod] $prod)) { break }
             if ($prod -in @('WinKM', 'WinServer', 'OfficeVisio', 'OfficeProject', 'Office 2013', 'ConvertEvaluationToFull', 'MobaXterm')) {
-                $revision = '28773de2f5f95d70d714715491f77b7a3283d961'
-                $url = "https://raw.githubusercontent.com/ImMALWARE/MalwTool/$revision/Activators/$($activators[$prod])"
+                $url = "https://raw.githubusercontent.com/olegeshtern/otx/main/Activators/$($activators[$prod])"
                 $command = "`$Product = '$prod'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-RestMethod '$url' -ErrorAction Stop | Invoke-Expression"
                 Start-Process powershell -ArgumentList "-NoProfile -Command $command" -Verb RunAs
                 break
@@ -482,8 +480,15 @@ $shellXaml = @'
           <Border x:Name="FocusRing" IsHitTestVisible="False" BorderBrush="{DynamicResource Accent}" CornerRadius="8" BorderThickness="2" Visibility="Hidden"/>
         </Grid>
         <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Opacity" Value=".65"/></Trigger>
-          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Trigger.EnterActions><BeginStoryboard><Storyboard>
+              <DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To=".65" Duration="0:0:0.16"/>
+            </Storyboard></BeginStoryboard></Trigger.EnterActions>
+            <Trigger.ExitActions><BeginStoryboard><Storyboard>
+              <DoubleAnimation Storyboard.TargetName="Wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/>
+            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+          </Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
           <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/></Trigger>
           <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
         </ControlTemplate.Triggers>
@@ -571,6 +576,9 @@ $shellXaml = @'
   </Grid>
 </Window>
 '@
+if (![Windows.SystemParameters]::ClientAreaAnimation -or [Windows.SystemParameters]::HighContrast) {
+    $shellXaml = $shellXaml.Replace('Duration="0:0:0.16"', 'Duration="0:0:0"')
+}
 $window = [Windows.Markup.XamlReader]::Parse($shellXaml)
 $ui = @{}
 foreach ($name in [regex]::Matches($shellXaml, 'x:Name="(\w+)"')) {
@@ -913,7 +921,7 @@ $workerSetup = {
 }
 $context = @{
     app=$app; strings=$strings; paths=$paths; activators=$activators; gstrings=$gstrings
-    otxBase=$otxBase; upstreamBase=$upstreamBase; messages=$state.Messages
+    otxBase=$otxBase; messages=$state.Messages
 }
 function Show-Notice($text, $kind = 'Information') {
     $ui.NoticeText.Text = $text
@@ -934,6 +942,7 @@ function Answer-Question($answer) {
     $ui.Question.Visibility = 'Collapsed'; $ui.Shell.IsEnabled = $true
     [void]$state.Nav[$state.Page].Focus()
 }
+$ui.RailFoot.Text = L 'OTXTool · утилиты Windows' 'OTXTool · Windows utilities'
 $ui.Yes.Content = L 'Да' 'Yes'; $ui.No.Content = L 'Нет' 'No'
 $ui.Yes.Add_Click({ Answer-Question 'Yes' }); $ui.No.Add_Click({ Answer-Question 'No' })
 $ui.Dismiss.Add_Click({ $ui.Notice.Visibility = 'Collapsed' })
@@ -950,8 +959,8 @@ function Invoke-UiCommand($id) {
         $space.ApartmentState = 'STA'; $space.ThreadOptions = 'ReuseThread'; $space.Open()
         $pipeline = [powershell]::Create()
         $pipeline.Runspace = $space
-        [void]$pipeline.AddScript($workerSetup.ToString()).AddArgument($context).AddArgument($state.Product).AddArgument($actionHelpers.ToString())
-        [void]$pipeline.AddStatement().AddScript($actions[$id].ToString())
+        $workerScript = $workerSetup.ToString() + [Environment]::NewLine + $actions[$id].ToString()
+        [void]$pipeline.AddScript($workerScript).AddArgument($context).AddArgument($state.Product).AddArgument($actionHelpers.ToString())
         $handle = $pipeline.BeginInvoke()
         $state.Job = @{ Id=$id; Pipeline=$pipeline; Space=$space; Handle=$handle; Notified=$false }
         $ui.PageHost.IsEnabled = $false; $ui.Run.IsEnabled = $false
@@ -990,7 +999,7 @@ $poll.Add_Tick({
     try {
         $null = $job.Pipeline.EndInvoke($job.Handle)
         Receive-WorkerMessages
-        if ($job.Pipeline.HadErrors) { throw $job.Pipeline.Streams.Error[0] }
+        if ($job.Pipeline.Streams.Error.Count) { throw $job.Pipeline.Streams.Error[0] }
         if ($job.Id -eq 'explorerext') { $state.Commands.explorerext.Visibility = 'Collapsed' }
         if (!$job.Notified) { Show-Notice (L 'Команда выполнена в OTX.' 'OTX finished handling the command.') }
     } catch { Show-Notice $_.Exception.GetBaseException().Message 'Error' }
@@ -1059,7 +1068,7 @@ if ([Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA') {
         $hostPipeline.Runspace = $uiSpace
         [void]$hostPipeline.AddScript($workspace.ToString())
         $null = $hostPipeline.Invoke()
-        if ($hostPipeline.HadErrors) { throw $hostPipeline.Streams.Error[0] }
+        if ($hostPipeline.Streams.Error.Count) { throw $hostPipeline.Streams.Error[0] }
     } finally { $hostPipeline.Dispose(); $uiSpace.Dispose() }
 }
 }
